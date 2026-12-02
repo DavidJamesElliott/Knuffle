@@ -3,9 +3,10 @@
 Usage:  python build.py
 Output: dist/Knuffle.html  - the single file to send by WhatsApp or email
         docs/index.html    - the same file, published by GitHub Pages
-Styles and scripts are inlined; only the optional Inter font is still loaded
+Styles, scripts and icons are inlined; only the optional Inter font is still loaded
 from Google Fonts, falling back to the system font offline.
 """
+import base64
 import re
 from pathlib import Path
 
@@ -25,8 +26,18 @@ def inline_js(match: re.Match) -> str:
     return "<script>\n" + js.replace("</script", "<\\/script") + "\n</script>"
 
 
+ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png"}
+
+
+def inline_icon(match: re.Match) -> str:
+    path = SRC / match.group(1)
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f'href="data:{ICON_TYPES[path.suffix]};base64,{data}"'
+
+
 def main() -> None:
     html = (SRC / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r'href="(icons/[^"]+)"', inline_icon, html)
     html, css_count = re.subn(r'<link rel="stylesheet" href="(css/[^"]+)"\s*/?>', inline_css, html)
     html, js_count = re.subn(r'<script src="(js/[^"]+)"></script>', inline_js, html)
     if css_count == 0 or js_count == 0:

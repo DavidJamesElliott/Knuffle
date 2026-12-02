@@ -11,6 +11,10 @@
   --danger-soft: #fbe8e3;
   --primary: #3a3632;
   --on-primary: #ffffff;
+  --raised: #ffffff;           /* selected chips, tabs and segments sit "on top" */
+  --sheet-bg: #ffffff;
+  --backdrop: rgba(30, 27, 24, 0.32);
+  --edge: transparent;
 
   --peach-tint: #fde3d3;
   --peach-ink: #7a4a30;
@@ -37,30 +41,56 @@
 
 /* Dark theme. The <html data-theme> attribute is set by a tiny script in index.html
    from the Appearance choice (Automatic follows the device setting). */
+/* Dark surfaces step up clearly in lightness (page < card < soft < raised), every
+   card gets a faint edge because shadows don't show on dark, and team colours are
+   brighter and more saturated so they read as colour rather than brown-grey. */
 :root[data-theme="dark"] {
-    --bg: #171615;
-    --card: #211f1d;
-    --soft: #2a2725;
-    --line: #2f2c29;
-    --text: #eee8e2;
-    --muted: #a39a91;
-    --danger: #e59a88;
-    --danger-soft: #3a2723;
-    --primary: #eee8e2;
-    --on-primary: #1d1b1a;
+  --bg: #0f0e0d;
+  --card: #1d1b19;
+  --soft: #2a2724;
+  --raised: #3a3531;
+  --sheet-bg: #24211f;
+  --line: #3a3633;
+  --text: #f3eee9;
+  --muted: #b3aaa1;
+  --danger: #f2a08e;
+  --danger-soft: #45261f;
+  --primary: #f3eee9;
+  --on-primary: #171513;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --edge: rgba(255, 255, 255, 0.07);
 
-    --peach-tint: #3d2a20;
-    --peach-ink: #f6cdb6;
-    --mint-tint: #1f3a2f;
-    --mint-ink: #bfe8d5;
-    --sky-tint: #232f47;
-    --sky-ink: #c9d8f7;
-    --lilac-tint: #33283f;
-    --lilac-ink: #dccbf0;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --peach-tint: #57372a;
+  --peach-ink: #ffdcc8;
+  --peach-strong: #f4a582;
+  --mint-tint: #1f4b3b;
+  --mint-ink: #c4f2dc;
+  --mint-strong: #6fd2a4;
+  --sky-tint: #273f66;
+  --sky-ink: #d6e3ff;
+  --sky-strong: #92b2f4;
+  --lilac-tint: #432f61;
+  --lilac-ink: #e8d9ff;
+  --lilac-strong: #c3a5f2;
 
-    color-scheme: dark;
+  --shadow: 0 0 0 1px var(--edge), 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  --icon-hover: rgba(255, 255, 255, 0.08);
+  --chip-edge: rgba(255, 255, 255, 0.1);
+
+  color-scheme: dark;
 }
+
+/* Dark-only touches that need a team colour or an outline to stay distinct. */
+[data-theme="dark"] .hero { box-shadow: inset 0 0 0 1px var(--edge); }
+[data-theme="dark"] .chip[aria-pressed="true"] { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--strong); }
+[data-theme="dark"] .sheet-panel { box-shadow: 0 -1px 0 var(--edge), 0 -12px 40px rgba(0, 0, 0, 0.5); }
+[data-theme="dark"] .divider { background: var(--line); }
+[data-theme="dark"] .code { background: var(--raised); color: var(--text); }
+[data-theme="dark"] .row.is-open .row-value { color: var(--muted); }
+[data-theme="dark"] .opt:not([aria-pressed="true"]),
+[data-theme="dark"] .theme-opt:not([aria-checked="true"]),
+[data-theme="dark"] .first-opt:not([aria-checked="true"]) { box-shadow: inset 0 0 0 1px var(--edge); }
 
 [data-color="peach"] { --tint: var(--peach-tint); --ink: var(--peach-ink); --strong: var(--peach-strong); }
 [data-color="mint"]  { --tint: var(--mint-tint);  --ink: var(--mint-ink);  --strong: var(--mint-strong); }
@@ -135,8 +165,8 @@ input { font: inherit; color: inherit; }
   color: var(--ink, var(--text));
   transition: background-color 0.2s;
 }
-@media (hover: hover) { .icon-btn:hover { background: rgba(255, 255, 255, 0.45); } }
-.icon-btn[aria-pressed="true"] { background: var(--card); }
+@media (hover: hover) { .icon-btn:hover { background: var(--icon-hover, rgba(255, 255, 255, 0.45)); } }
+.icon-btn[aria-pressed="true"] { background: var(--raised); }
 
 /* ---------- hero (top of the turn screen, tinted by team) ---------- */
 
@@ -163,11 +193,11 @@ input { font: inherit; color: inherit; }
   text-align: center;
   font-size: 12px;
   line-height: 1.3;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px var(--chip-edge, rgba(255, 255, 255, 0.55));
   transition: background-color 0.3s, transform 0.12s var(--ease);
 }
 .chip:active { transform: scale(0.97); }
-.chip[aria-pressed="true"] { background: var(--card); box-shadow: var(--shadow); }
+.chip[aria-pressed="true"] { background: var(--raised); box-shadow: var(--shadow); }
 .chip-name { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip-name span { overflow: hidden; text-overflow: ellipsis; }
 .chip-total { display: block; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
@@ -180,7 +210,7 @@ input { font: inherit; color: inherit; }
 .back-pill {
   align-self: flex-start;
   display: inline-flex; align-items: center; gap: 6px;
-  background: var(--card); color: var(--text);
+  background: var(--raised); color: var(--text);
   border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500;
   box-shadow: var(--shadow);
 }
@@ -275,7 +305,7 @@ button.row:active { background: var(--soft); }
 
 .segmented { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--soft); padding: 4px; border-radius: var(--radius); }
 .segmented button { min-height: 48px; border-radius: 11px; font-size: 18px; font-weight: 500; color: var(--muted); transition: background-color 0.2s, color 0.2s; }
-.segmented button[aria-checked="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.segmented button[aria-checked="true"] { background: var(--raised); color: var(--text); box-shadow: var(--shadow); }
 
 .name-list { display: flex; flex-direction: column; gap: 8px; }
 .name-field {
@@ -336,7 +366,7 @@ button.row:active { background: var(--soft); }
 .pill:active { transform: scale(0.97); }
 .pill .icon { width: 17px; height: 17px; }
 .setup-top { display: flex; justify-content: flex-end; min-height: 36px; }
-.setup-top .pill { background: var(--card); box-shadow: var(--shadow); }
+.setup-top .pill { background: var(--raised); box-shadow: var(--shadow); }
 
 .recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
 .recent-label { font-size: 13px; color: var(--muted); margin-right: 2px; }
@@ -364,7 +394,7 @@ button.row:active { background: var(--soft); }
 .tabs { grid-template-columns: 1fr 1fr; background: rgba(255, 255, 255, 0.5); }
 [data-theme="dark"] .tabs { background: rgba(255, 255, 255, 0.05); }
 .tabs button { font-size: 15px; min-height: 42px; }
-.tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.tabs button[aria-selected="true"] { background: var(--raised); color: var(--text); box-shadow: var(--shadow); }
 
 .records { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .record {
@@ -425,14 +455,14 @@ button.row:active { background: var(--soft); }
 /* ---------- bottom sheet ---------- */
 
 .sheet-backdrop {
-  position: fixed; inset: 0; background: rgba(30, 27, 24, 0.32);
+  position: fixed; inset: 0; background: var(--backdrop);
   opacity: 0; transition: opacity 0.25s; z-index: 20;
 }
 .sheet-panel {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
   max-width: 560px; margin: 0 auto;
   max-height: 88vh; overflow-y: auto;
-  background: var(--card); color: var(--text);
+  background: var(--sheet-bg); color: var(--text);
   border-radius: 24px 24px 0 0;
   padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
   transform: translateY(100%); transition: transform 0.32s var(--ease);
@@ -508,7 +538,7 @@ button.row:active { background: var(--soft); }
 .theme-opt[aria-checked="true"] .check { box-shadow: inset 0 0 0 6px var(--text); }
 .sheet-actions.single { grid-template-columns: 1fr; }
 .setup-top { gap: 8px; }
-.setup-top .icon-btn { background: var(--card); box-shadow: var(--shadow); width: 36px; height: 36px; }
+.setup-top .icon-btn { background: var(--raised); box-shadow: var(--shadow); width: 36px; height: 36px; }
 .setup-top .icon-btn .icon { width: 18px; height: 18px; }
 .toast .icon { width: 16px; height: 16px; }
 
