@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FBF7F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Score keeper for Knuffle dice games." />
+    <title>Knuffle</title>
+
+    <!-- Inter when online; falls back to the device's system font offline. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" />
+    <style>
+/* Knuffle v4 — "Sorbet": calm, minimal, soft pastels, one colour per team. */
+
+:root {
+  --bg: #fbf7f4;
+  --card: #ffffff;
+  --soft: #f4efea;
+  --line: #eee7e0;
+  --text: #3a3632;
+  --muted: #776f68;
+  --danger: #b0594a;
+  --danger-soft: #fbe8e3;
+  --primary: #3a3632;
+  --on-primary: #ffffff;
+
+  --peach-tint: #fde3d3;
+  --peach-ink: #7a4a30;
+  --peach-strong: #e9a07f;
+  --mint-tint: #d4efe3;
+  --mint-ink: #2f5e4a;
+  --mint-strong: #6db894;
+  --sky-tint: #dce6fa;
+  --sky-ink: #3a4f7a;
+  --sky-strong: #8ba7e3;
+  --lilac-tint: #ece0f7;
+  --lilac-ink: #5a4578;
+  --lilac-strong: #b096d6;
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow: 0 1px 2px rgba(58, 54, 50, 0.04), 0 8px 24px rgba(58, 54, 50, 0.06);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171615;
+    --card: #211f1d;
+    --soft: #2a2725;
+    --line: #2f2c29;
+    --text: #eee8e2;
+    --muted: #a39a91;
+    --danger: #e59a88;
+    --danger-soft: #3a2723;
+    --primary: #eee8e2;
+    --on-primary: #1d1b1a;
+
+    --peach-tint: #3d2a20;
+    --peach-ink: #f6cdb6;
+    --mint-tint: #1f3a2f;
+    --mint-ink: #bfe8d5;
+    --sky-tint: #232f47;
+    --sky-ink: #c9d8f7;
+    --lilac-tint: #33283f;
+    --lilac-ink: #dccbf0;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+
+    color-scheme: dark;
+  }
+}
+
+[data-color="peach"] { --tint: var(--peach-tint); --ink: var(--peach-ink); --strong: var(--peach-strong); }
+[data-color="mint"]  { --tint: var(--mint-tint);  --ink: var(--mint-ink);  --strong: var(--mint-strong); }
+[data-color="sky"]   { --tint: var(--sky-tint);   --ink: var(--sky-ink);   --strong: var(--sky-strong); }
+[data-color="lilac"] { --tint: var(--lilac-tint); --ink: var(--lilac-ink); --strong: var(--lilac-strong); }
+
+/* ---------- base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+h2 { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+input { font: inherit; color: inherit; }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.icon { width: 20px; height: 20px; flex: none; display: block; }
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom));
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 20px;
+  border-radius: var(--radius);
+  font-weight: 500;
+  transition: transform 0.12s var(--ease), background-color 0.2s;
+}
+.btn:active { transform: scale(0.98); }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-secondary { background: var(--soft); }
+.btn-ghost { color: var(--muted); }
+.btn-danger { background: var(--danger-soft); color: var(--danger); }
+
+.icon-btn {
+  width: 44px; height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  color: var(--ink, var(--text));
+  transition: background-color 0.2s;
+}
+@media (hover: hover) { .icon-btn:hover { background: rgba(255, 255, 255, 0.45); } }
+.icon-btn[aria-pressed="true"] { background: var(--card); }
+
+/* ---------- hero (top of the turn screen, tinted by team) ---------- */
+
+.hero {
+  background: var(--tint, var(--soft));
+  color: var(--ink, var(--text));
+  border-radius: var(--radius-lg);
+  padding: 8px 12px 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  transition: background-color 0.5s var(--ease), color 0.5s var(--ease);
+}
+
+.topbar { display: flex; align-items: center; justify-content: space-between; margin: 0 -4px; }
+.brand { font-weight: 500; font-size: 15px; letter-spacing: -0.01em; padding-left: 4px; display: inline-flex; align-items: center; gap: 8px; }
+.topbar-actions { display: flex; gap: 2px; }
+
+.chips { display: flex; gap: 6px; }
+.chip {
+  flex: 1 1 0; min-width: 0;
+  background: var(--tint);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 7px 6px 8px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.3;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  transition: background-color 0.3s, transform 0.12s var(--ease);
+}
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { background: var(--card); box-shadow: var(--shadow); }
+.chip-name { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-name span { overflow: hidden; text-overflow: ellipsis; }
+.chip-total { display: block; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+.turn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--strong); flex: none; }
+
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.title-row h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { font-size: 13px; opacity: 0.8; white-space: nowrap; }
+
+.back-pill {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--card); color: var(--text);
+  border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500;
+  box-shadow: var(--shadow);
+}
+
+.bonus { padding: 0 2px; }
+.bonus-labels { display: flex; justify-content: space-between; font-size: 13px; opacity: 0.85; }
+.bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.6); margin-top: 6px; overflow: hidden; }
+@media (prefers-color-scheme: dark) { .bar { background: rgba(255, 255, 255, 0.08); } }
+.bar > div { height: 100%; border-radius: 3px; background: var(--strong); transition: width 0.6s var(--ease); }
+
+/* ---------- score sheet ---------- */
+
+.main { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+
+.sheet { background: var(--card); border-radius: var(--radius-lg); padding: 6px; box-shadow: var(--shadow); }
+.sheet + .sheet { margin-top: 0; }
+.divider { height: 1px; background: var(--line); margin: 4px 12px; }
+
+.row {
+  width: 100%;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 46px; padding: 0 12px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+@media (hover: hover) { button.row:hover { background: var(--soft); } }
+button.row:active { background: var(--soft); }
+.row-icon { width: 28px; display: flex; align-items: center; justify-content: center; color: var(--muted); flex: none; }
+.row-label { flex: 1; min-width: 0; }
+.row-value { font-weight: 500; min-width: 32px; text-align: right; }
+.code {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.02em;
+  border-radius: 6px; padding: 2px 5px; background: var(--soft); color: var(--muted);
+}
+
+.row.is-open .row-value { color: var(--muted); font-weight: 400; }
+.row.is-scratched .row-label { text-decoration: line-through; color: var(--danger); text-decoration-thickness: 1px; }
+.row.is-scratched .row-value, .row.is-scratched .row-icon { color: var(--danger); }
+.row.is-locked { cursor: default; }
+.row.is-locked .row-label { color: var(--muted); }
+.row.is-static { min-height: 40px; font-size: 14px; color: var(--muted); }
+.row.is-static .row-value { color: var(--text); }
+.row.bonus-earned .row-value { color: var(--ink, var(--text)); }
+
+.row.just-scored { animation: scored 1.2s var(--ease); }
+@keyframes scored {
+  0% { background: var(--tint); }
+  70% { background: var(--tint); }
+  100% { background: transparent; }
+}
+
+.total-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 14px 18px; background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+}
+.total-row strong { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+
+.hint { text-align: center; font-size: 13px; color: var(--muted); padding: 4px 16px; }
+
+/* ---------- board (all teams) ---------- */
+
+.board-wrap { background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 6px; overflow-x: auto; }
+.board { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.board th, .board td { padding: 9px 8px; text-align: right; white-space: nowrap; }
+.board th:first-child, .board td:first-child { text-align: left; color: var(--muted); }
+.board thead th { font-weight: 500; font-size: 13px; }
+.board thead th span.head { display: inline-block; background: var(--tint); color: var(--ink); border-radius: 8px; padding: 4px 8px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.board td.open { color: var(--muted); }
+.board td.scratched { color: var(--danger); }
+.board tr.sum td { border-top: 1px solid var(--line); font-weight: 500; }
+.board tr.sum td:first-child { font-weight: 400; }
+.board tr.total td { font-size: 17px; font-weight: 500; color: var(--text); }
+.board td.is-current, .board th.is-current { background: var(--soft); }
+.board tr:first-child th.is-current { border-radius: 10px 10px 0 0; }
+.board tr:last-child td.is-current { border-radius: 0 0 10px 10px; }
+
+/* ---------- setup ---------- */
+
+.setup { display: flex; flex-direction: column; gap: 14px; padding-top: 12px; }
+.setup-head { text-align: center; padding: 20px 0 8px; }
+.logo {
+  width: 64px; height: 64px; margin: 0 auto 14px;
+  border-radius: 20px; background: var(--mint-tint); color: var(--mint-ink);
+  display: flex; align-items: center; justify-content: center;
+}
+.logo .icon { width: 34px; height: 34px; }
+.setup-head p { color: var(--muted); margin-top: 4px; }
+
+.card { background: var(--card); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow); }
+.card h2 { margin-bottom: 12px; }
+
+.segmented { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--soft); padding: 4px; border-radius: var(--radius); }
+.segmented button { min-height: 48px; border-radius: 11px; font-size: 18px; font-weight: 500; color: var(--muted); transition: background-color 0.2s, color 0.2s; }
+.segmented button[aria-checked="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+
+.name-list { display: flex; flex-direction: column; gap: 8px; }
+.name-field {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--tint); color: var(--ink);
+  border-radius: var(--radius); padding: 0 14px; min-height: 54px;
+  animation: rise 0.35s var(--ease);
+}
+.name-field .swatch { width: 12px; height: 12px; border-radius: 50%; background: var(--strong); flex: none; }
+.name-field input {
+  flex: 1; min-width: 0; border: 0; background: transparent; padding: 14px 0; font-size: 17px; color: var(--ink);
+}
+.name-field input::placeholder { color: var(--ink); opacity: 0.55; }
+.name-field:focus-within { box-shadow: inset 0 0 0 2px var(--strong); }
+.name-field input:focus-visible { outline: none; } /* the field's own ring shows focus; avoid a second box */
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- results ---------- */
+
+.eyebrow { font-size: 13px; opacity: 0.85; }
+.podium { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.podium li {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--card); border-radius: var(--radius-lg); padding: 14px 16px; box-shadow: var(--shadow);
+  animation: rise 0.45s var(--ease) both;
+}
+.podium li:nth-child(2) { animation-delay: 0.08s; }
+.podium li:nth-child(3) { animation-delay: 0.16s; }
+.podium li:nth-child(4) { animation-delay: 0.24s; }
+.place {
+  width: 40px; height: 40px; border-radius: 12px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--tint); color: var(--ink); font-weight: 500;
+}
+.podium .who { flex: 1; min-width: 0; }
+.podium .who strong { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium .who span { font-size: 13px; color: var(--muted); }
+.podium .pts { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+.podium li.first { padding: 20px 16px; }
+.podium li.first .place { width: 48px; height: 48px; font-size: 18px; }
+.podium li.first .pts { font-size: 28px; }
+.actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+
+.badge {
+  display: inline-block; margin-top: 4px; font-style: normal; font-size: 12px; font-weight: 500;
+  background: var(--tint); color: var(--ink); border-radius: 999px; padding: 2px 9px;
+}
+
+/* ---------- pills, recent names ---------- */
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  background: var(--soft); color: var(--text); font-size: 14px;
+  transition: background-color 0.2s, transform 0.12s var(--ease);
+}
+.pill:active { transform: scale(0.97); }
+.pill .icon { width: 17px; height: 17px; }
+.setup-top { display: flex; justify-content: flex-end; min-height: 36px; }
+.setup-top .pill { background: var(--card); box-shadow: var(--shadow); }
+
+.recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.recent-label { font-size: 13px; color: var(--muted); margin-right: 2px; }
+
+/* ---------- who goes first ---------- */
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.card-head h2 { margin-bottom: 0; }
+.first-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.first-opt {
+  display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px;
+  border-radius: var(--radius); background: var(--soft); color: var(--muted); text-align: left;
+  transition: background-color 0.2s, color 0.2s, transform 0.12s var(--ease);
+}
+.first-opt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.first-opt .turn-dot { opacity: 0; transition: opacity 0.2s; }
+.first-opt[aria-checked="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 2px var(--strong); }
+.first-opt[aria-checked="true"] .turn-dot { opacity: 1; }
+.first-opt.rolling { animation: roll 0.12s ease-in-out; }
+@keyframes roll { 50% { transform: scale(1.04); } }
+.first-note { margin: 10px 0 0; font-size: 13px; }
+
+/* ---------- history ---------- */
+
+.tabs { grid-template-columns: 1fr 1fr; background: rgba(255, 255, 255, 0.5); }
+@media (prefers-color-scheme: dark) { .tabs { background: rgba(255, 255, 255, 0.05); } }
+.tabs button { font-size: 15px; min-height: 42px; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+
+.records { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.record {
+  background: var(--tint); color: var(--ink); border-radius: var(--radius-lg); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 2px; animation: rise 0.4s var(--ease) both;
+}
+.record span { font-size: 13px; opacity: 0.85; }
+.record strong { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.record em { font-style: normal; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.stat-card { background: var(--card); border-radius: var(--radius-lg); padding: 14px 16px 16px; box-shadow: var(--shadow); animation: rise 0.4s var(--ease) both; }
+.stat-card header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.stat-card header div { min-width: 0; }
+.stat-card header strong { display: block; font-weight: 500; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-card header span { font-size: 13px; color: var(--muted); }
+.avatar {
+  width: 40px; height: 40px; border-radius: 12px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--tint); color: var(--ink); font-weight: 500; font-size: 17px;
+}
+.stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.stat { background: var(--soft); border-radius: 12px; padding: 8px 6px; text-align: center; min-width: 0; }
+.stat span { display: block; font-size: 11px; color: var(--muted); }
+.stat strong { display: block; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.stat small { font-size: 11px; font-weight: 400; color: var(--muted); }
+@media (max-width: 400px) {
+  .stat-grid { gap: 4px; }
+  .stat { padding: 8px 2px; }
+  .stat strong { font-size: 15px; }
+  .stat small { display: block; line-height: 1.1; }
+}
+
+.game-list { display: flex; flex-direction: column; gap: 8px; }
+.game-row {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "date go" "teams go";
+  gap: 6px 10px; align-items: center; text-align: left;
+  background: var(--card); border-radius: var(--radius-lg); padding: 12px 10px 12px 16px; box-shadow: var(--shadow);
+  transition: transform 0.12s var(--ease);
+}
+.game-row:active { transform: scale(0.99); }
+.game-date { grid-area: date; font-size: 13px; color: var(--muted); }
+.game-teams { grid-area: teams; display: flex; flex-wrap: wrap; gap: 5px; }
+.game-go { grid-area: go; color: var(--muted); }
+.mini { font-size: 13px; border-radius: 8px; padding: 3px 8px; background: var(--soft); color: var(--text); }
+.mini b { font-weight: 500; }
+.mini[data-win] { background: var(--tint); color: var(--ink); }
+
+.empty { text-align: center; padding: 28px 20px 12px; }
+.empty h2 { margin-bottom: 6px; }
+.empty p { color: var(--muted); font-size: 15px; }
+.empty .logo { background: var(--sky-tint); color: var(--sky-ink); }
+
+.backup h2 { margin-bottom: 4px; }
+.backup-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 4px; }
+.danger-text { color: var(--danger); }
+.btn .icon { width: 18px; height: 18px; }
+
+/* ---------- bottom sheet ---------- */
+
+.sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(30, 27, 24, 0.32);
+  opacity: 0; transition: opacity 0.25s; z-index: 20;
+}
+.sheet-panel {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
+  max-width: 560px; margin: 0 auto;
+  max-height: 88vh; overflow-y: auto;
+  background: var(--card); color: var(--text);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  transform: translateY(100%); transition: transform 0.32s var(--ease);
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.12);
+}
+.sheet-open .sheet-backdrop { opacity: 1; }
+.sheet-open .sheet-panel { transform: none; }
+
+.grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 4px auto 14px; }
+.sheet-team { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); background: var(--tint); border-radius: 999px; padding: 4px 10px 4px 8px; }
+.sheet-panel h2 { font-size: 22px; margin: 10px 0 4px; }
+.sheet-sub { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+
+.options { display: grid; gap: 8px; margin-bottom: 16px; }
+.options.upper { grid-template-columns: repeat(5, 1fr); }
+.options.sum { grid-template-columns: repeat(6, 1fr); }
+.options.fixed { grid-template-columns: 1fr; }
+
+.opt {
+  min-height: 56px; border-radius: var(--radius);
+  background: var(--soft);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 19px; font-weight: 500;
+  transition: background-color 0.15s, transform 0.1s var(--ease), color 0.15s;
+}
+.opt small { font-size: 12px; font-weight: 400; color: var(--muted); }
+@media (hover: hover) { .opt:hover { background: var(--tint); color: var(--ink); } }
+.opt:active { transform: scale(0.96); }
+.opt[aria-pressed="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 2px var(--strong); }
+.opt[aria-pressed="true"] small { color: var(--ink); }
+.options.sum .opt { min-height: 48px; font-size: 17px; }
+.options.fixed .opt { min-height: 64px; flex-direction: row; gap: 10px; font-size: 18px; }
+
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sheet-actions .btn { min-height: 50px; }
+.sheet-text { color: var(--muted); margin-bottom: 20px; }
+
+/* ---------- toast ---------- */
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30;
+  transform: translate(-50%, 140%);
+  display: flex; align-items: center; gap: 14px;
+  max-width: calc(100% - 24px); width: max-content;
+  background: var(--primary); color: var(--on-primary);
+  border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  transition: transform 0.35s var(--ease);
+  pointer-events: none;
+}
+.toast.show { transform: translate(-50%, 0); pointer-events: auto; }
+.toast:empty { display: none; }
+.toast button {
+  background: rgba(255, 255, 255, 0.16); color: inherit; border-radius: 999px;
+  min-height: 38px; padding: 0 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
+}
+@media (prefers-color-scheme: dark) { .toast button { background: rgba(0, 0, 0, 0.1); } }
+.toast .icon { width: 16px; height: 16px; }
+
+/* ---------- confetti ---------- */
+
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.confetti i {
+  position: absolute; top: -12px; width: 9px; height: 13px; border-radius: 3px;
+  animation: fall var(--d, 1.6s) cubic-bezier(0.3, 0.6, 0.4, 1) forwards;
+}
+@keyframes fall {
+  to { transform: translate(var(--x, 0), 105vh) rotate(var(--r, 360deg)); opacity: 0.9; }
+}
+
+/* ---------- motion preferences ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------- larger screens ---------- */
+
+@media (min-width: 720px) {
+  .app { max-width: 640px; padding-top: 28px; }
+  .options.sum { grid-template-columns: repeat(9, 1fr); }
+}
+
+</style>
+  </head>
+  <body>
+    <div id="app" class="app"></div>
+    <div id="sheetRoot"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+    <noscript>Knuffle needs JavaScript turned on to keep score.</noscript>
+
+    <script>
+/* Knuffle rules: the score sheet, what each box accepts, and how a sheet is totalled. */
+window.Knuffle = window.Knuffle || {};
+
+(function (K) {
+  "use strict";
+
+  var BONUS_THRESHOLD = 63;
+  var BONUS_POINTS = 35;
+  var TEAM_COLORS = ["peach", "mint", "sky", "lilac"];
+  var MAX_TEAMS = TEAM_COLORS.length;
+  var MAX_NAME_LENGTH = 24;
+
+  // kind: "upper" = count of one face, "sum" = total of all five dice, "fixed" = set points.
+  var BOXES = [
+    { id: "ones", label: "Ones", plural: "ones", kind: "upper", face: 1 },
+    { id: "twos", label: "Twos", plural: "twos", kind: "upper", face: 2 },
+    { id: "threes", label: "Threes", plural: "threes", kind: "upper", face: 3 },
+    { id: "fours", label: "Fours", plural: "fours", kind: "upper", face: 4 },
+    { id: "fives", label: "Fives", plural: "fives", kind: "upper", face: 5 },
+    { id: "sixes", label: "Sixes", plural: "sixes", kind: "upper", face: 6 },
+    { id: "threeKind", label: "3 of a kind", short: "3+", kind: "sum" },
+    { id: "fourKind", label: "4 of a kind", short: "4+", kind: "sum" },
+    { id: "fullHouse", label: "Full house", short: "FH", kind: "fixed", points: 25 },
+    { id: "kortStraat", label: "Kort straat", short: "KS", kind: "fixed", points: 30 },
+    { id: "langStraat", label: "Lang straat", short: "LS", kind: "fixed", points: 40 },
+    { id: "knuffle", label: "Knuffle", short: "KN", kind: "fixed", points: 50, celebrate: true },
+    { id: "chance", label: "Chance", short: "CH", kind: "sum" }
+  ];
+
+  var BOX_BY_ID = {};
+  BOXES.forEach(function (b) { BOX_BY_ID[b.id] = b; });
+
+  var SUM_MIN = 5;
+  var SUM_MAX = 30;
+
+  /** The point values a box can be given (scratching, worth 0, is separate). */
+  function optionsFor(box) {
+    var out = [];
+    var i;
+    if (box.kind === "upper") {
+      for (i = 1; i <= 5; i++) out.push(box.face * i);
+    } else if (box.kind === "sum") {
+      for (i = SUM_MIN; i <= SUM_MAX; i++) out.push(i);
+    } else {
+      out.push(box.points);
+    }
+    return out;
+  }
+
+  function isValidEntry(box, points, scratched) {
+    if (!box) return false;
+    if (scratched) return points === 0;
+    return optionsFor(box).indexOf(points) !== -1;
+  }
+
+  /** entries: { boxId: { points, scratched } } for one team. */
+  function scoreSheet(entries) {
+    var upper = 0;
+    var lower = 0;
+    var filled = 0;
+    BOXES.forEach(function (box) {
+      var e = entries[box.id];
+      if (!e) return;
+      filled++;
+      if (box.kind === "upper") upper += e.points;
+      else lower += e.points;
+    });
+    var bonus = upper >= BONUS_THRESHOLD ? BONUS_POINTS : 0;
+    return { upper: upper, bonus: bonus, lower: lower, total: upper + bonus + lower, filled: filled };
+  }
+
+  K.rules = {
+    BOXES: BOXES,
+    BOX_BY_ID: BOX_BY_ID,
+    BONUS_THRESHOLD: BONUS_THRESHOLD,
+    BONUS_POINTS: BONUS_POINTS,
+    TEAM_COLORS: TEAM_COLORS,
+    MAX_TEAMS: MAX_TEAMS,
+    MAX_NAME_LENGTH: MAX_NAME_LENGTH,
+    ROUNDS: BOXES.length,
+    optionsFor: optionsFor,
+    isValidEntry: isValidEntry,
+    scoreSheet: scoreSheet
+  };
+})(window.Knuffle);
+
+</script>
+    <script>
+/*
+ * Game state. A game is its teams plus an ordered log of scores; everything
+ * else (whose turn, round, totals, game over) is worked out from the log.
+ * Because every turn fills exactly one box, turn order is log.length % teams.
+ */
+window.Knuffle = window.Knuffle || {};
+
+(function (K) {
+  "use strict";
+
+  var R = K.rules;
+  var STORAGE_KEY = "knuffle.v4.game";
+  var game = null;
+
+  function newId() {
+    return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+
+  // ---------- helpers that work on any game (current or from history) ----------
+
+  function entriesOf(g, team) {
+    var out = {};
+    g.log.forEach(function (e) {
+      if (e.team === team) out[e.box] = e;
+    });
+    return out;
+  }
+
+  function teamNameOf(g, team) {
+    return g.teams[team].name || "Team " + (team + 1);
+  }
+
+  function scoresOf(g) {
+    return g.teams.map(function (_, t) { return R.scoreSheet(entriesOf(g, t)); });
+  }
+
+  function isOverOf(g) {
+    return g.log.length >= g.teams.length * R.ROUNDS;
+  }
+
+  /** Teams ranked by total; ties share a place and keep team order. */
+  function standingsOf(g) {
+    var s = scoresOf(g);
+    var ranked = g.teams.map(function (_, t) {
+      return { team: t, total: s[t].total, bonus: s[t].bonus };
+    }).sort(function (a, b) { return b.total - a.total || a.team - b.team; });
+    ranked.forEach(function (r) {
+      r.place = ranked.filter(function (o) { return o.total > r.total; }).length + 1;
+      r.tied = ranked.filter(function (o) { return o.total === r.total; }).length > 1;
+    });
+    return ranked;
+  }
+
+  /** Check and clean a game read from storage or a backup file. Returns null if it isn't valid. */
+  function sanitize(raw) {
+    if (!raw || raw.version !== 4 || !Array.isArray(raw.teams) || !Array.isArray(raw.log)) return null;
+    if (raw.teams.length < 1 || raw.teams.length > R.MAX_TEAMS) return null;
+
+    var teams = raw.teams.map(function (t, i) {
+      t = t || {};
+      return {
+        name: typeof t.name === "string" ? t.name.trim().slice(0, R.MAX_NAME_LENGTH) : "",
+        color: R.TEAM_COLORS.indexOf(t.color) !== -1 ? t.color : R.TEAM_COLORS[i]
+      };
+    });
+
+    var seen = {};
+    var log = [];
+    for (var i = 0; i < raw.log.length; i++) {
+      var e = raw.log[i];
+      if (!e) return null;
+      var expectedTeam = i % teams.length;
+      var box = R.BOX_BY_ID[e.box];
+      var key = expectedTeam + ":" + e.box;
+      if (e.team !== expectedTeam || !box || seen[key]) return null;
+      if (!R.isValidEntry(box, e.points, !!e.scratched)) return null;
+      seen[key] = true;
+      log.push({ team: e.team, box: e.box, points: e.points, scratched: !!e.scratched });
+    }
+    if (log.length > teams.length * R.ROUNDS) return null;
+
+    var out = {
+      version: 4,
+      id: typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : newId(),
+      teams: teams,
+      log: log,
+      startedAt: Number(raw.startedAt) || Date.now()
+    };
+    if (Number(raw.finishedAt)) out.finishedAt = Number(raw.finishedAt);
+    return out;
+  }
+
+  // ---------- persistence (this device only) ----------
+
+  function save() {
+    try {
+      if (game) localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch (e) { /* private mode or storage blocked: the game still works, it just won't survive a refresh */ }
+  }
+
+  function load() {
+    try {
+      game = sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    } catch (e) {
+      game = null;
+    }
+    return game;
+  }
+
+  /** Finished games go into history; undoing the last score takes them out again. */
+  function syncHistory() {
+    if (!K.history || !game) return;
+    if (isOverOf(game)) {
+      if (!game.finishedAt) game.finishedAt = Date.now();
+      K.history.upsert(game);
+    } else {
+      delete game.finishedAt;
+      K.history.remove(game.id);
+    }
+  }
+
+  // ---------- current game ----------
+
+  function entriesFor(team) { return entriesOf(game, team); }
+  function teamName(team) { return teamNameOf(game, team); }
+  function currentTeam() { return game.log.length % game.teams.length; }
+  function round() { return Math.min(R.ROUNDS, Math.floor(game.log.length / game.teams.length) + 1); }
+  function isOver() { return isOverOf(game); }
+  function scores() { return scoresOf(game); }
+  function standings() { return standingsOf(game); }
+
+  function newGame(teams) {
+    game = {
+      version: 4,
+      id: newId(),
+      teams: teams.slice(0, R.MAX_TEAMS).map(function (t, i) {
+        return {
+          name: String(t.name || "").trim().slice(0, R.MAX_NAME_LENGTH),
+          color: R.TEAM_COLORS.indexOf(t.color) !== -1 ? t.color : R.TEAM_COLORS[i]
+        };
+      }),
+      log: [],
+      startedAt: Date.now()
+    };
+    save();
+    return game;
+  }
+
+  /** Score a box for the team whose turn it is. Returns the new entry, or null if not allowed. */
+  function score(boxId, points, scratched) {
+    if (!game || isOver()) return null;
+    var team = currentTeam();
+    var box = R.BOX_BY_ID[boxId];
+    if (entriesFor(team)[boxId]) return null;
+    if (!R.isValidEntry(box, points, scratched)) return null;
+    var entry = { team: team, box: boxId, points: points, scratched: !!scratched };
+    game.log.push(entry);
+    syncHistory();
+    save();
+    return entry;
+  }
+
+  /** Correct an earlier score without changing whose turn it is. */
+  function amend(team, boxId, points, scratched) {
+    var box = R.BOX_BY_ID[boxId];
+    if (!R.isValidEntry(box, points, scratched)) return false;
+    for (var i = 0; i < game.log.length; i++) {
+      var e = game.log[i];
+      if (e.team === team && e.box === boxId) {
+        e.points = points;
+        e.scratched = !!scratched;
+        syncHistory();
+        save();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function undo() {
+    if (!game || !game.log.length) return null;
+    var removed = game.log.pop();
+    syncHistory();
+    save();
+    return removed;
+  }
+
+  function endGame() {
+    game = null;
+    save();
+  }
+
+  K.store = {
+    load: load,
+    get game() { return game; },
+    sanitize: sanitize,
+    entriesOf: entriesOf,
+    teamNameOf: teamNameOf,
+    scoresOf: scoresOf,
+    standingsOf: standingsOf,
+    isOverOf: isOverOf,
+    entriesFor: entriesFor,
+    teamName: teamName,
+    currentTeam: currentTeam,
+    round: round,
+    isOver: isOver,
+    scores: scores,
+    standings: standings,
+    newGame: newGame,
+    score: score,
+    amend: amend,
+    undo: undo,
+    endGame: endGame
+  };
+})(window.Knuffle);
+
+</script>
+    <script>
+/*
+ * Finished games and the stats worked out from them. Stored on this device only;
+ * nothing is sent anywhere. Players can export a backup, import one, or delete it all.
+ */
+window.Knuffle = window.Knuffle || {};
+
+(function (K) {
+  "use strict";
+
+  var S = K.store;
+  var STORAGE_KEY = "knuffle.v4.history";
+  var MAX_GAMES = 500; // roughly 1.5 MB at most, well inside browser storage limits
+  var games = null;
+
+  function read() {
+    if (games) return games;
+    try {
+      var raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      games = Array.isArray(raw)
+        ? raw.map(S.sanitize).filter(function (g) { return g && S.isOverOf(g); })
+        : [];
+    } catch (e) {
+      games = [];
+    }
+    return games;
+  }
+
+  function write() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(games)); } catch (e) { /* storage full or blocked */ }
+  }
+
+  function when(g) { return g.finishedAt || g.startedAt; }
+
+  function trim() {
+    if (games.length <= MAX_GAMES) return;
+    games.sort(function (a, b) { return when(b) - when(a); });
+    games.length = MAX_GAMES;
+  }
+
+  /** Newest first. */
+  function list() {
+    return read().slice().sort(function (a, b) { return when(b) - when(a); });
+  }
+
+  function get(id) {
+    return read().filter(function (g) { return g.id === id; })[0] || null;
+  }
+
+  function upsert(game) {
+    read();
+    var copy = JSON.parse(JSON.stringify(game));
+    var i = games.findIndex(function (g) { return g.id === copy.id; });
+    if (i === -1) games.push(copy);
+    else games[i] = copy;
+    trim();
+    write();
+  }
+
+  function remove(id) {
+    read();
+    var before = games.length;
+    games = games.filter(function (g) { return g.id !== id; });
+    if (games.length !== before) write();
+  }
+
+  function clear() {
+    games = [];
+    write();
+  }
+
+  // ---------- stats ----------
+
+  function key(name) { return name.trim().toLowerCase(); }
+
+  /** One entry per named team, combining games played under the same name (ignoring case). */
+  function teamStats(excludeId) {
+    var by = {};
+    list().forEach(function (g) {
+      if (g.id === excludeId) return;
+      var ranked = S.standingsOf(g);
+      var multi = g.teams.length > 1;
+      ranked.forEach(function (r) {
+        var name = g.teams[r.team].name;
+        if (!name) return; // "Team 1" etc. aren't the same people from game to game
+        var k = key(name);
+        var s = by[k];
+        if (!s) {
+          // list() is newest first, so the first sighting has the latest spelling and colour.
+          s = by[k] = { name: name, color: g.teams[r.team].color, games: 0, multiGames: 0, wins: 0, points: 0, best: 0, knuffles: 0, bonuses: 0, lastPlayed: when(g) };
+        }
+        var kn = S.entriesOf(g, r.team).knuffle;
+        s.games++;
+        s.points += r.total;
+        s.best = Math.max(s.best, r.total);
+        if (r.bonus) s.bonuses++;
+        if (kn && !kn.scratched) s.knuffles++;
+        if (multi) {
+          s.multiGames++;
+          if (r.place === 1) s.wins++;
+        }
+      });
+    });
+    return Object.keys(by).map(function (k) {
+      var s = by[k];
+      s.average = Math.round(s.points / s.games);
+      s.winRate = s.multiGames ? Math.round((s.wins / s.multiGames) * 100) : null;
+      s.bonusRate = Math.round((s.bonuses / s.games) * 100);
+      return s;
+    }).sort(function (a, b) {
+      return b.wins - a.wins || b.average - a.average || b.games - a.games || a.name.localeCompare(b.name);
+    });
+  }
+
+  /** Best single-game score across all games (named or not). */
+  function highScore(excludeId) {
+    var best = null;
+    list().forEach(function (g) {
+      if (g.id === excludeId) return;
+      S.standingsOf(g).forEach(function (r) {
+        if (!best || r.total > best.total) best = { total: r.total, name: S.teamNameOf(g, r.team), color: g.teams[r.team].color, at: when(g) };
+      });
+    });
+    return best;
+  }
+
+  /** Highest earlier score for a team name, or null if it has never played. */
+  function bestBefore(name, excludeId) {
+    if (!name) return null;
+    var k = key(name);
+    var best = null;
+    list().forEach(function (g) {
+      if (g.id === excludeId) return;
+      var s = S.scoresOf(g);
+      g.teams.forEach(function (t, i) {
+        if (t.name && key(t.name) === k) best = Math.max(best === null ? -1 : best, s[i].total);
+      });
+    });
+    return best;
+  }
+
+  /** Recently used team names, newest first, without repeats. */
+  function recentNames(limit) {
+    var seen = {};
+    var out = [];
+    list().forEach(function (g) {
+      g.teams.forEach(function (t) {
+        if (t.name && !seen[key(t.name)] && out.length < limit) {
+          seen[key(t.name)] = true;
+          out.push(t.name);
+        }
+      });
+    });
+    return out;
+  }
+
+  // ---------- backup ----------
+
+  function exportJson() {
+    return JSON.stringify({ app: "knuffle", version: 4, exportedAt: new Date().toISOString(), games: list() }, null, 2);
+  }
+
+  /** Adds finished games from a backup; games already here are skipped. Throws on an unreadable file. */
+  function importJson(text) {
+    var data = JSON.parse(text);
+    var incoming = Array.isArray(data) ? data : data && data.games;
+    if (!Array.isArray(incoming)) throw new Error("Not a Knuffle backup");
+    read();
+    var added = 0;
+    var skipped = 0;
+    incoming.forEach(function (raw) {
+      var g = S.sanitize(raw);
+      if (!g || !S.isOverOf(g) || get(g.id)) { skipped++; return; }
+      games.push(g);
+      added++;
+    });
+    trim();
+    write();
+    return { added: added, skipped: skipped };
+  }
+
+  K.history = {
+    list: list,
+    get: get,
+    upsert: upsert,
+    remove: remove,
+    clear: clear,
+    teamStats: teamStats,
+    highScore: highScore,
+    bestBefore: bestBefore,
+    recentNames: recentNames,
+    exportJson: exportJson,
+    importJson: importJson
+  };
+})(window.Knuffle);
+
+</script>
+    <script>
+/* Knuffle views: functions that turn game data into HTML. No state lives here. */
+window.Knuffle = window.Knuffle || {};
+
+(function (K) {
+  "use strict";
+
+  var R = K.rules;
+  var S = K.store;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function possessive(name) {
+    return /s$/i.test(name) ? name + "’" : name + "’s";
+  }
+
+  function formatDate(ts, withTime) {
+    var d = new Date(ts);
+    var date = d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    return withTime ? date + ", " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : date;
+  }
+
+  // ---------- icons (inline SVG, no icon font needed) ----------
+
+  var PIPS = {
+    1: [[12, 12]],
+    2: [[8, 8], [16, 16]],
+    3: [[8, 8], [12, 12], [16, 16]],
+    4: [[8, 8], [16, 8], [8, 16], [16, 16]],
+    5: [[8, 8], [16, 8], [12, 12], [8, 16], [16, 16]],
+    6: [[8, 7.5], [16, 7.5], [8, 12], [16, 12], [8, 16.5], [16, 16.5]]
+  };
+
+  function dice(face) {
+    var pips = PIPS[face].map(function (p) {
+      return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.5" fill="currentColor"/>';
+    }).join("");
+    return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/>' + pips + "</svg>";
+  }
+
+  var STROKE = 'class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    board: "<svg " + STROKE + '><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16M15 4v16"/></svg>',
+    sheet: "<svg " + STROKE + '><path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r="0.9" fill="currentColor"/><circle cx="4.5" cy="12" r="0.9" fill="currentColor"/><circle cx="4.5" cy="17" r="0.9" fill="currentColor"/></svg>',
+    restart: "<svg " + STROKE + '><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>',
+    undo: "<svg " + STROKE + ' stroke-width="1.8"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+    back: "<svg " + STROKE + ' stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>',
+    plus: "<svg " + STROKE + '><path d="M12 6v12M6 12h12"/></svg>',
+    history: "<svg " + STROKE + '><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/><path d="M12 8v4l3 2"/></svg>',
+    chevron: "<svg " + STROKE + '><path d="M9 6l6 6-6 6"/></svg>',
+    download: "<svg " + STROKE + '><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>',
+    upload: "<svg " + STROKE + '><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>',
+    trash: "<svg " + STROKE + '><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>'
+  };
+
+  function boxIcon(box) {
+    return box.kind === "upper" ? dice(box.face) : '<span class="code">' + esc(box.short) + "</span>";
+  }
+
+  function topbar(opts) {
+    var left = opts.back
+      ? '<button type="button" class="icon-btn" data-action="' + opts.back + '" aria-label="Back">' + ICONS.back + "</button>"
+      : '<span class="brand">Knuffle</span>';
+    var right = "";
+    if (opts.board !== undefined) {
+      right += '<button type="button" class="icon-btn" data-action="toggle-board" aria-pressed="' + !!opts.board + '" aria-label="' + (opts.board ? "Show score sheet" : "Show all teams") + '">' + (opts.board ? ICONS.sheet : ICONS.board) + "</button>";
+    }
+    if (opts.history) right += '<button type="button" class="icon-btn" data-action="open-history" aria-label="History and stats">' + ICONS.history + "</button>";
+    if (opts.restart) right += '<button type="button" class="icon-btn" data-action="ask-new-game" aria-label="New game">' + ICONS.restart + "</button>";
+    return '<div class="topbar">' + left + '<div class="topbar-actions">' + right + "</div></div>";
+  }
+
+  // ---------- setup ----------
+
+  function setup(draft, recent, hasHistory) {
+    var seg = "";
+    for (var n = 1; n <= R.MAX_TEAMS; n++) {
+      seg += '<button type="button" role="radio" aria-checked="' + (draft.count === n) + '" data-action="set-count" data-count="' + n + '">' + n + "</button>";
+    }
+    var names = "";
+    for (var i = 0; i < draft.count; i++) {
+      names +=
+        '<label class="name-field" data-color="' + R.TEAM_COLORS[i] + '">' +
+        '<span class="swatch" aria-hidden="true"></span>' +
+        '<span class="sr-only">Team ' + (i + 1) + " name</span>" +
+        '<input type="text" data-name-index="' + i + '" maxlength="' + R.MAX_NAME_LENGTH + '" autocomplete="off" autocapitalize="words" enterkeyhint="' + (i === draft.count - 1 ? "go" : "next") + '" placeholder="Team ' + (i + 1) + '" value="' + esc(draft.names[i] || "") + '">' +
+        "</label>";
+    }
+
+    var used = draft.names.slice(0, draft.count).map(function (n) { return (n || "").trim().toLowerCase(); });
+    var suggestions = recent.filter(function (n) { return used.indexOf(n.toLowerCase()) === -1; });
+    var recentHtml = suggestions.length
+      ? '<div class="recent"><span class="recent-label">Recent</span>' + suggestions.map(function (n) {
+          return '<button type="button" class="pill" data-action="use-name" data-name="' + esc(n) + '">' + esc(n) + "</button>";
+        }).join("") + "</div>"
+      : "";
+
+    return (
+      '<main class="setup">' +
+      '<div class="setup-top">' + (hasHistory ?'<button type="button" class="pill pill-icon" data-action="open-history">' + ICONS.history + "History and stats</button>" : "") + "</div>" +
+      '<div class="setup-head"><div class="logo">' + dice(5) + "</div><h1>Knuffle</h1><p>Set up a new game</p></div>" +
+      '<section class="card"><h2 id="countLabel">How many teams?</h2><div class="segmented" role="radiogroup" aria-labelledby="countLabel">' + seg + "</div></section>" +
+      '<section class="card"><h2>Team names</h2><div class="name-list">' + names + "</div>" + recentHtml + "</section>" +
+      firstPicker(draft) +
+      '<button type="button" class="btn btn-primary btn-block" data-action="start">Start game</button>' +
+      "</main>"
+    );
+  }
+
+  function firstPicker(draft) {
+    if (draft.count < 2) return "";
+    var opts = "";
+    for (var i = 0; i < draft.count; i++) {
+      var name = (draft.names[i] || "").trim() || "Team " + (i + 1);
+      opts +=
+        '<button type="button" class="first-opt" role="radio" data-color="' + R.TEAM_COLORS[i] + '" data-action="set-first" data-first="' + i + '" aria-checked="' + (draft.first === i) + '">' +
+        '<i class="turn-dot" aria-hidden="true"></i><span>' + esc(name) + "</span></button>";
+    }
+    return (
+      '<section class="card"><div class="card-head"><h2 id="firstLabel">Who goes first?</h2>' +
+      '<button type="button" class="pill" data-action="random-first">' + dice(3) + "Roll for it</button></div>" +
+      '<div class="first-list" role="radiogroup" aria-labelledby="firstLabel">' + opts + "</div>" +
+      '<p class="sheet-sub first-note">Play then goes round in the order above.</p></section>'
+    );
+  }
+
+  // ---------- turn screen ----------
+
+  function chips(game, viewTeam, current, totals) {
+    return '<div class="chips">' + game.teams.map(function (t, i) {
+      var name = S.teamName(i);
+      return (
+        '<button type="button" class="chip" data-color="' + t.color + '" data-action="view-team" data-team="' + i + '" aria-pressed="' + (i === viewTeam) + '" aria-label="' + esc(name) + ", " + totals[i] + " points" + (i === current ? ", playing now" : "") + '">' +
+        '<span class="chip-name">' + (i === current ? '<i class="turn-dot" aria-hidden="true"></i>' : "") + "<span>" + esc(name) + "</span></span>" +
+        '<span class="chip-total">' + totals[i] + "</span></button>"
+      );
+    }).join("") + "</div>";
+  }
+
+  function bonusBar(sheet, entries) {
+    var upperDone = R.BOXES.filter(function (b) { return b.kind === "upper" && entries[b.id]; }).length === 6;
+    var pct = Math.min(100, Math.round((sheet.upper / R.BONUS_THRESHOLD) * 100));
+    var right = sheet.bonus
+      ? "+" + R.BONUS_POINTS + " earned"
+      : upperDone ? "Missed" : sheet.upper + " / " + R.BONUS_THRESHOLD;
+    return (
+      '<div class="bonus"><div class="bonus-labels"><span>Above the line bonus</span><span>' + right + "</span></div>" +
+      '<div class="bar" role="progressbar" aria-label="Above the line bonus progress" aria-valuemin="0" aria-valuemax="' + R.BONUS_THRESHOLD + '" aria-valuenow="' + Math.min(sheet.upper, R.BONUS_THRESHOLD) + '"><div style="width:' + pct + '%"></div></div></div>'
+    );
+  }
+
+  function turnHero(ctx) {
+    var game = S.game;
+    var viewName = S.teamName(ctx.viewTeam);
+    var peeking = ctx.viewTeam !== ctx.current;
+    var title = peeking ? possessive(viewName) + " sheet" : possessive(viewName) + " turn";
+    var html =
+      topbar({ board: ctx.board, restart: true }) +
+      chips(game, ctx.board ? -1 : ctx.viewTeam, ctx.current, ctx.totals) +
+      '<div class="title-row"><h1>' + esc(title) + '</h1><span class="meta">Round ' + ctx.round + " of " + R.ROUNDS + "</span></div>";
+    if (peeking && !ctx.board) {
+      html += '<button type="button" class="back-pill" data-action="view-team" data-team="' + ctx.current + '">' + ICONS.back + "Back to " + esc(possessive(S.teamName(ctx.current))) + " turn</button>";
+    }
+    if (!ctx.board) html += bonusBar(ctx.sheet, ctx.entries);
+    return html;
+  }
+
+  function row(box, entry, team, interactive, justScored) {
+    var cls = "row " + (entry ? (entry.scratched ? "is-scratched" : "is-scored") : "is-open");
+    if (justScored) cls += " just-scored";
+    var value = entry ? (entry.scratched ? "0" : String(entry.points)) : "–";
+    var state = entry ? (entry.scratched ? "scratched" : entry.points + " points") : "open";
+    var inner =
+      '<span class="row-icon">' + boxIcon(box) + "</span>" +
+      '<span class="row-label">' + esc(box.label) + "</span>" +
+      '<span class="row-value">' + value + "</span>";
+
+    if (!interactive) {
+      return '<div class="' + cls + ' is-locked" aria-label="' + esc(box.label) + ", " + state + '">' + inner + "</div>";
+    }
+    return (
+      '<button type="button" class="' + cls + '" data-action="open-box" data-box="' + box.id + '" data-team="' + team + '" aria-label="' + esc(box.label) + ", " + state + (entry ? ", tap to change" : ", tap to score") + '">' + inner + "</button>"
+    );
+  }
+
+  function scoreSheet(ctx) {
+    var upper = "";
+    var lower = "";
+    var peeking = ctx.viewTeam !== ctx.current;
+    R.BOXES.forEach(function (box) {
+      var entry = ctx.entries[box.id];
+      // Open boxes can only be scored on that team's own turn; filled boxes can always be corrected.
+      var interactive = !!entry || !peeking;
+      var html = row(box, entry, ctx.viewTeam, interactive, ctx.justScored === box.id);
+      if (box.kind === "upper") upper += html;
+      else lower += html;
+    });
+    var bonusRow =
+      '<div class="row is-static' + (ctx.sheet.bonus ? " bonus-earned" : "") + '"><span class="row-icon">' + ICONS.plus + '</span><span class="row-label">Bonus</span><span class="row-value">' +
+      (ctx.sheet.bonus ? "+" + ctx.sheet.bonus : "–") + "</span></div>";
+    var who = esc(possessive(S.teamName(ctx.viewTeam)));
+
+    return (
+      '<section class="sheet" aria-label="' + who + ' above the line section">' + upper + '<div class="divider"></div>' + bonusRow + "</section>" +
+      '<section class="sheet" aria-label="' + who + ' lower section">' + lower + "</section>" +
+      '<div class="total-row"><span>Total</span><strong>' + ctx.sheet.total + "</strong></div>" +
+      (peeking ? "" : '<p class="hint">Tap a box to score it. Tap a filled box to correct it.</p>')
+    );
+  }
+
+  // ---------- board (every team side by side, for the current game or one from history) ----------
+
+  function board(game, current) {
+    var teams = game.teams.map(function (_, t) { return t; });
+    var entries = teams.map(function (t) { return S.entriesOf(game, t); });
+    var sheets = S.scoresOf(game);
+    var cls = function (t, extra) {
+      var c = (t === current ? "is-current " : "") + (extra || "");
+      return c ? ' class="' + c.trim() + '"' : "";
+    };
+
+    var head = '<tr><th><span class="sr-only">Box</span></th>' + teams.map(function (t) {
+      return "<th" + cls(t) + ' data-color="' + game.teams[t].color + '"><span class="head">' + esc(S.teamNameOf(game, t)) + "</span></th>";
+    }).join("") + "</tr>";
+
+    var body = "";
+    R.BOXES.forEach(function (box, i) {
+      body += "<tr><td>" + esc(box.kind === "upper" ? box.label : box.short + " · " + box.label) + "</td>" + teams.map(function (t) {
+        var e = entries[t][box.id];
+        if (!e) return "<td" + cls(t, "open") + ">–</td>";
+        if (e.scratched) return "<td" + cls(t, "scratched") + ">0</td>";
+        return "<td" + cls(t) + ">" + e.points + "</td>";
+      }).join("") + "</tr>";
+      if (i === 5) {
+        body += '<tr class="sum"><td>Above the line</td>' + teams.map(function (t) { return "<td" + cls(t) + ">" + sheets[t].upper + "</td>"; }).join("") + "</tr>";
+        body += "<tr><td>Bonus</td>" + teams.map(function (t) { return "<td" + cls(t) + ">" + (sheets[t].bonus ? "+" + sheets[t].bonus : "–") + "</td>"; }).join("") + "</tr>";
+      }
+    });
+    body += '<tr class="sum total"><td>Total</td>' + teams.map(function (t) { return "<td" + cls(t) + ">" + sheets[t].total + "</td>"; }).join("") + "</tr>";
+
+    return '<div class="board-wrap"><table class="board"><caption class="sr-only">All teams’ scores</caption><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
+  }
+
+  // ---------- results ----------
+
+  function winnerTitle(game, ranked) {
+    var winners = ranked.filter(function (r) { return r.place === 1; });
+    var names = winners.map(function (r) { return S.teamNameOf(game, r.team); });
+    var title = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+    var eyebrow = game.teams.length === 1 ? "Final score" : winners.length > 1 ? "It’s a tie" : "Winner";
+    return { eyebrow: eyebrow, title: title, points: winners[0].total };
+  }
+
+  function resultsHero(ranked) {
+    var w = winnerTitle(S.game, ranked);
+    return (
+      topbar({ history: true, restart: true }) +
+      '<div><p class="eyebrow">' + w.eyebrow + "</p><h1>" + esc(w.title) + "</h1></div>" +
+      '<p class="meta">' + w.points + " points</p>"
+    );
+  }
+
+  function podium(game, ranked, badges) {
+    var sheets = S.scoresOf(game);
+    return '<ol class="podium" aria-label="Final standings">' + ranked.map(function (r) {
+      var t = game.teams[r.team];
+      var s = sheets[r.team];
+      var detail = (s.bonus ? "Bonus earned" : "No bonus") + (r.tied ? " · tied" : "");
+      var badge = badges && badges[r.team] ? '<em class="badge">' + esc(badges[r.team]) + "</em>" : "";
+      return (
+        '<li data-color="' + t.color + '"' + (r.place === 1 ? ' class="first"' : "") + ">" +
+        '<span class="place" aria-label="Place ' + r.place + '">' + r.place + "</span>" +
+        '<span class="who"><strong>' + esc(S.teamNameOf(game, r.team)) + "</strong><span>" + detail + "</span>" + badge + "</span>" +
+        '<span class="pts">' + r.total + "</span></li>"
+      );
+    }).join("") + "</ol>";
+  }
+
+  function results(ranked, badges) {
+    return (
+      podium(S.game, ranked, badges) +
+      '<div class="actions">' +
+      '<button type="button" class="btn btn-primary btn-block" data-action="play-again">Play again with these teams</button>' +
+      '<button type="button" class="btn btn-secondary btn-block" data-action="new-teams">New teams</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-action="undo">' + ICONS.undo + "Undo last score</button>" +
+      "</div>"
+    );
+  }
+
+  // ---------- history ----------
+
+  function historyHero(count, tab) {
+    var tabs = [["teams", "Teams"], ["games", "Games"]].map(function (t) {
+      return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" data-action="history-tab" data-tab="' + t[0] + '">' + t[1] + "</button>";
+    }).join("");
+    return (
+      topbar({ back: "close-history" }) +
+      '<div><h1>History and stats</h1><p class="meta">' + (count === 1 ? "1 game played" : count + " games played") + "</p></div>" +
+      '<div class="segmented tabs" role="tablist" aria-label="History view">' + tabs + "</div>"
+    );
+  }
+
+  function stat(label, value) {
+    return '<div class="stat"><span>' + label + "</span><strong>" + value + "</strong></div>";
+  }
+
+  function teamsTab(stats, high) {
+    if (!stats.length && !high) return emptyHistory();
+    var html = "";
+    if (high) {
+      var champ = stats[0];
+      html +=
+        '<section class="records">' +
+        '<div class="record" data-color="' + high.color + '"><span>High score</span><strong>' + high.total + "</strong><em>" + esc(high.name) + " · " + formatDate(high.at) + "</em></div>" +
+        (champ && champ.wins
+          ? '<div class="record" data-color="' + champ.color + '"><span>Most wins</span><strong>' + champ.wins + "</strong><em>" + esc(champ.name) + "</em></div>"
+          : "") +
+        "</section>";
+    }
+    if (!stats.length) {
+      return html + '<p class="hint">Give teams a name when you set up a game to track their stats here.</p>';
+    }
+    html += stats.map(function (s) {
+      return (
+        '<article class="stat-card" data-color="' + s.color + '">' +
+        '<header><span class="avatar" aria-hidden="true">' + esc(s.name.charAt(0).toUpperCase()) + "</span>" +
+        "<div><strong>" + esc(s.name) + "</strong><span>" + s.games + (s.games === 1 ? " game" : " games") + " · last played " + formatDate(s.lastPlayed) + "</span></div></header>" +
+        '<div class="stat-grid">' +
+        stat("Wins", s.multiGames ? s.wins + " <small>" + s.winRate + "%</small>" : "–") +
+        stat("Average", s.average) +
+        stat("Best", s.best) +
+        stat("Bonus", s.bonusRate + "%") +
+        stat("Knuffles", s.knuffles) +
+        "</div></article>"
+      );
+    }).join("");
+    return html;
+  }
+
+  function gamesTab(games) {
+    if (!games.length) return emptyHistory();
+    return '<div class="game-list">' + games.map(function (g) {
+      var ranked = S.standingsOf(g);
+      var teams = ranked.map(function (r) {
+        return '<span class="mini" data-color="' + g.teams[r.team].color + '"' + (r.place === 1 && g.teams.length > 1 ? ' data-win="1"' : "") + ">" + esc(S.teamNameOf(g, r.team)) + " <b>" + r.total + "</b></span>";
+      }).join("");
+      var w = winnerTitle(g, ranked);
+      return (
+        '<button type="button" class="game-row" data-action="open-game" data-game="' + esc(g.id) + '" aria-label="' + esc(formatDate(g.finishedAt || g.startedAt, true)) + ", " + esc(w.eyebrow + ": " + w.title) + '">' +
+        '<span class="game-date">' + esc(formatDate(g.finishedAt || g.startedAt, true)) + "</span>" +
+        '<span class="game-teams">' + teams + "</span>" +
+        '<span class="game-go">' + ICONS.chevron + "</span></button>"
+      );
+    }).join("") + "</div>";
+  }
+
+  function emptyHistory() {
+    return (
+      '<div class="empty"><div class="logo">' + dice(3) + "</div><h2>Your first game starts the story</h2>" +
+      "<p>Finished games show up here, with wins, averages and best scores for every named team.</p></div>"
+    );
+  }
+
+  function backupCard(hasGames) {
+    return (
+      '<section class="card backup"><h2>Backup</h2>' +
+      '<p class="sheet-sub">History is saved on this device only. Export a backup to keep it safe or move it to another device.</p>' +
+      '<div class="backup-actions">' +
+      (hasGames ? '<button type="button" class="btn btn-secondary" data-action="export-history">' + ICONS.download + "Export</button>" : "") +
+      '<button type="button" class="btn btn-secondary" data-action="import-history">' + ICONS.upload + "Import</button>" +
+      "</div>" +
+      (hasGames ? '<button type="button" class="btn btn-ghost btn-block danger-text" data-action="ask-clear-history">' + ICONS.trash + "Delete all history</button>" : "") +
+      '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
+      "</section>"
+    );
+  }
+
+  function historyMain(tab, games, stats, high) {
+    return (tab === "games" ? gamesTab(games) : teamsTab(stats, high)) + backupCard(games.length > 0);
+  }
+
+  function gameHero(game) {
+    var ranked = S.standingsOf(game);
+    var w = winnerTitle(game, ranked);
+    return (
+      topbar({ back: "close-game" }) +
+      '<div><p class="eyebrow">' + esc(formatDate(game.finishedAt || game.startedAt, true)) + "</p><h1>" + esc(w.title) + "</h1></div>" +
+      '<p class="meta">' + w.eyebrow + " · " + w.points + " points</p>"
+    );
+  }
+
+  function gameDetail(game) {
+    return (
+      podium(game, S.standingsOf(game)) +
+      board(game, -1) +
+      '<div class="actions"><button type="button" class="btn btn-ghost btn-block danger-text" data-action="ask-delete-game" data-game="' + esc(game.id) + '">' + ICONS.trash + "Delete this game</button></div>"
+    );
+  }
+
+  // ---------- bottom sheets ----------
+
+  function pickSheet(team, box, entry) {
+    var t = S.game.teams[team];
+    var name = S.teamName(team);
+    var title, sub, optsCls;
+    if (box.kind === "upper") {
+      title = "How many " + box.plural + "?";
+      sub = "Count the dice showing " + box.face + ".";
+      optsCls = "upper";
+    } else if (box.kind === "sum") {
+      title = box.label;
+      sub = "Add up all five dice.";
+      optsCls = "sum";
+    } else {
+      title = box.label;
+      sub = "Worth " + box.points + " points.";
+      optsCls = "fixed";
+    }
+    if (entry) sub = "Change the score for " + box.label.toLowerCase() + ".";
+
+    var options = R.optionsFor(box).map(function (pts) {
+      var on = !!entry && !entry.scratched && entry.points === pts;
+      var label;
+      if (box.kind === "upper") label = pts / box.face + "<small>" + pts + " pts</small>";
+      else if (box.kind === "sum") label = String(pts);
+      else label = "Score " + pts;
+      var aria = box.kind === "upper" ? (pts / box.face) + " " + box.plural + ", " + pts + " points" : pts + " points";
+      return '<button type="button" class="opt" data-action="pick" data-points="' + pts + '" aria-pressed="' + on + '" aria-label="' + aria + '">' + label + "</button>";
+    }).join("");
+
+    var scratchOn = !!entry && entry.scratched;
+    return (
+      '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" data-color="' + t.color + '">' +
+      '<div class="grip" aria-hidden="true"></div>' +
+      '<span class="sheet-team"><i class="turn-dot" aria-hidden="true"></i>' + esc(name) + "</span>" +
+      '<h2 id="sheetTitle">' + esc(title) + "</h2>" +
+      '<p class="sheet-sub">' + esc(sub) + "</p>" +
+      '<div class="options ' + optsCls + '">' + options + "</div>" +
+      '<div class="sheet-actions">' +
+      '<button type="button" class="btn btn-danger" data-action="pick" data-scratch="1" aria-pressed="' + scratchOn + '">' + (scratchOn ? "Scratched" : "Scratch") + "</button>" +
+      '<button type="button" class="btn btn-secondary" data-action="close-sheet">Cancel</button>' +
+      "</div></div>"
+    );
+  }
+
+  function confirmSheet(title, text, confirmLabel, cancelLabel) {
+    return (
+      '<div class="sheet-panel" role="alertdialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetText">' +
+      '<div class="grip" aria-hidden="true"></div>' +
+      '<h2 id="sheetTitle">' + esc(title) + "</h2>" +
+      '<p class="sheet-text" id="sheetText">' + esc(text) + "</p>" +
+      '<div class="sheet-actions">' +
+      '<button type="button" class="btn btn-danger" data-action="confirm">' + esc(confirmLabel) + "</button>" +
+      '<button type="button" class="btn btn-secondary" data-action="close-sheet">' + esc(cancelLabel || "Cancel") + "</button>" +
+      "</div></div>"
+    );
+  }
+
+  function toast(text) {
+    return "<span>" + esc(text) + '</span><button type="button" data-action="undo">' + ICONS.undo + "Undo</button>";
+  }
+
+  K.view = {
+    esc: esc,
+    possessive: possessive,
+    setup: setup,
+    turnHero: turnHero,
+    scoreSheet: scoreSheet,
+    board: board,
+    resultsHero: resultsHero,
+    results: results,
+    historyHero: historyHero,
+    historyMain: historyMain,
+    gameHero: gameHero,
+    gameDetail: gameDetail,
+    pickSheet: pickSheet,
+    confirmSheet: confirmSheet,
+    toast: toast
+  };
+})(window.Knuffle);
+
+</script>
+    <script>
+/* Knuffle app: screen state, events, and the flow from one turn to the next. */
+(function (K) {
+  "use strict";
+
+  var R = K.rules;
+  var S = K.store;
+  var V = K.view;
+  var H = K.history;
+
+  var HOLD_MS = 1300;      // how long the scorer's sheet stays up after scoring
+  var TOAST_UNDO_MS = 5000;
+  var TOAST_MS = 2600;
+
+  var root = document.getElementById("app");
+  var sheetRoot = document.getElementById("sheetRoot");
+  var toastEl = document.getElementById("toast");
+  var confettiEl = document.getElementById("confetti");
+
+  var ui = {
+    draft: { count: 2, names: [], first: 0 },
+    viewTeam: null,   // null = follow whoever's turn it is
+    board: false,     // show every team side by side
+    holdTeam: null,   // team kept on screen briefly after it scores
+    justScored: null, // { team, box } to flash
+    sheet: null,      // open bottom sheet
+    history: null     // { tab: "teams" | "games", gameId } while the History screen is open
+  };
+  var timers = { hold: null, toast: null };
+  var lastFocus = null;
+
+  // ---------- rendering ----------
+
+  function focusKey(el) {
+    if (!el || !el.getAttribute || !root.contains(el)) return null;
+    var action = el.getAttribute("data-action");
+    if (!action) return null;
+    var sel = '[data-action="' + action + '"]';
+    ["data-team", "data-box", "data-count"].forEach(function (a) {
+      if (el.hasAttribute(a)) sel += "[" + a + '="' + el.getAttribute(a) + '"]';
+    });
+    return sel;
+  }
+
+  function ensureScreen(name, skeleton) {
+    if (root.getAttribute("data-screen") !== name) {
+      root.setAttribute("data-screen", name);
+      root.innerHTML = skeleton;
+      return true;
+    }
+    return false;
+  }
+
+  function render() {
+    var key = focusKey(document.activeElement);
+    var game = S.game;
+
+    if (ui.history) {
+      ensureScreen("game", '<header class="hero" id="hero"></header><main class="main" id="main"></main>');
+      renderHistory();
+    } else if (!game) {
+      ensureScreen("setup", "");
+      root.innerHTML = V.setup(ui.draft, H.recentNames(8), H.list().length > 0);
+    } else {
+      ensureScreen("game", '<header class="hero" id="hero"></header><main class="main" id="main"></main>');
+      var showResults = S.isOver() && ui.holdTeam === null && ui.viewTeam === null && !ui.board;
+      if (showResults) renderResults();
+      else renderTurn();
+    }
+
+    if (key) {
+      var again = root.querySelector(key);
+      if (again) again.focus({ preventScroll: true });
+    }
+  }
+
+  function renderTurn() {
+    var game = S.game;
+    var n = game.teams.length;
+    var holding = ui.holdTeam !== null;
+    var current = holding ? ui.holdTeam : S.currentTeam();
+    var viewTeam = ui.viewTeam !== null ? ui.viewTeam : current;
+    var entries = S.entriesFor(viewTeam);
+    var ctx = {
+      current: current,
+      viewTeam: viewTeam,
+      board: ui.board,
+      entries: entries,
+      sheet: R.scoreSheet(entries),
+      totals: S.scores().map(function (s) { return s.total; }),
+      round: holding ? Math.min(R.ROUNDS, Math.floor((game.log.length - 1) / n) + 1) : S.round(),
+      justScored: ui.justScored && ui.justScored.team === viewTeam ? ui.justScored.box : null
+    };
+    var hero = document.getElementById("hero");
+    var main = document.getElementById("main");
+    var color = game.teams[ui.board ? current : viewTeam].color;
+    hero.setAttribute("data-color", color);
+    main.setAttribute("data-color", color);
+    hero.innerHTML = V.turnHero(ctx);
+    main.innerHTML = ui.board ? V.board(game, current) : V.scoreSheet(ctx);
+  }
+
+  /** "New high score" beats everything in history; otherwise "New personal best" per named team. */
+  function resultBadges(game, ranked) {
+    var badges = {};
+    var high = H.highScore(game.id);
+    ranked.forEach(function (r) {
+      var name = game.teams[r.team].name;
+      if (high && r.place === 1 && r.total > high.total) {
+        badges[r.team] = "New high score";
+        return;
+      }
+      var prev = H.bestBefore(name, game.id);
+      if (prev !== null && r.total > prev) badges[r.team] = "New personal best";
+    });
+    return badges;
+  }
+
+  function renderResults() {
+    var ranked = S.standings();
+    var hero = document.getElementById("hero");
+    var main = document.getElementById("main");
+    var color = S.game.teams[ranked[0].team].color;
+    hero.setAttribute("data-color", color);
+    main.setAttribute("data-color", color);
+    hero.innerHTML = V.resultsHero(ranked);
+    main.innerHTML = V.results(ranked, resultBadges(S.game, ranked));
+  }
+
+  function renderHistory() {
+    var hero = document.getElementById("hero");
+    var main = document.getElementById("main");
+    var detail = ui.history.gameId ? H.get(ui.history.gameId) : null;
+    if (ui.history.gameId && !detail) ui.history.gameId = null;
+
+    if (detail) {
+      var ranked = S.standingsOf(detail);
+      var color = detail.teams[ranked[0].team].color;
+      hero.setAttribute("data-color", color);
+      main.setAttribute("data-color", color);
+      hero.innerHTML = V.gameHero(detail);
+      main.innerHTML = V.gameDetail(detail);
+      return;
+    }
+    hero.removeAttribute("data-color");
+    main.removeAttribute("data-color");
+    var games = H.list();
+    hero.innerHTML = V.historyHero(games.length, ui.history.tab);
+    main.innerHTML = V.historyMain(ui.history.tab, games, H.teamStats(), H.highScore());
+  }
+
+  // ---------- bottom sheets ----------
+
+  function openSheet(sheet, html) {
+    ui.sheet = sheet;
+    lastFocus = document.activeElement;
+    sheetRoot.innerHTML = '<div class="sheet-backdrop" data-action="close-sheet"></div>' + html;
+    document.body.style.overflow = "hidden";
+    // Two frames so the slide-up transition runs from the closed position.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { sheetRoot.classList.add("sheet-open"); });
+    });
+    var first = sheetRoot.querySelector('.opt[aria-pressed="true"]') || sheetRoot.querySelector(".sheet-panel button");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (!ui.sheet) return;
+    ui.sheet = null;
+    sheetRoot.classList.remove("sheet-open");
+    document.body.style.overflow = "";
+    setTimeout(function () { if (!ui.sheet) sheetRoot.innerHTML = ""; }, 340);
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    lastFocus = null;
+  }
+
+  function trapFocus(e) {
+    var panel = sheetRoot.querySelector(".sheet-panel");
+    if (!panel) return;
+    var items = Array.prototype.filter.call(panel.querySelectorAll("button"), function (b) { return !b.disabled; });
+    if (!items.length) return;
+    var first = items[0];
+    var last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!panel.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  }
+
+  // ---------- toast and celebration ----------
+
+  function showToast(text, withUndo) {
+    clearTimeout(timers.toast);
+    toastEl.innerHTML = withUndo ? V.toast(text) : "<span>" + V.esc(text) + "</span>";
+    toastEl.classList.add("show");
+    timers.toast = setTimeout(hideToast, withUndo ? TOAST_UNDO_MS : TOAST_MS);
+  }
+
+  function hideToast() {
+    clearTimeout(timers.toast);
+    toastEl.classList.remove("show");
+  }
+
+  function celebrate() {
+    try { if (navigator.vibrate) navigator.vibrate([30, 50, 30]); } catch (e) { /* not supported */ }
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#F2B79A", "#9FD6BC", "#A9BFEE", "#C9B1E6", "#F3D98E"];
+    for (var i = 0; i < 56; i++) {
+      var p = document.createElement("i");
+      p.style.left = Math.random() * 100 + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty("--x", Math.round(Math.random() * 160 - 80) + "px");
+      p.style.setProperty("--r", Math.round(Math.random() * 720 - 360) + "deg");
+      p.style.setProperty("--d", (1.3 + Math.random() * 1.1).toFixed(2) + "s");
+      p.style.animationDelay = (Math.random() * 0.25).toFixed(2) + "s";
+      confettiEl.appendChild(p);
+    }
+    setTimeout(function () { confettiEl.innerHTML = ""; }, 2900);
+  }
+
+  // ---------- turn flow ----------
+
+  function resetView() {
+    clearTimeout(timers.hold);
+    ui.viewTeam = null;
+    ui.board = false;
+    ui.holdTeam = null;
+    ui.justScored = null;
+  }
+
+  function finishHold() {
+    clearTimeout(timers.hold);
+    if (ui.holdTeam === null) return;
+    ui.holdTeam = null;
+    ui.justScored = null;
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openBox(team, boxId) {
+    if (ui.holdTeam !== null) { finishHold(); return; }
+    var box = R.BOX_BY_ID[boxId];
+    var entry = S.entriesFor(team)[boxId];
+    if (!box) return;
+    if (!entry && (team !== S.currentTeam() || S.isOver())) return;
+    openSheet({ type: "pick", team: team, box: boxId, amend: !!entry }, V.pickSheet(team, box, entry));
+  }
+
+  function describe(team, box, points, scratched) {
+    var name = S.teamName(team);
+    var what = box.label.toLowerCase();
+    if (box.celebrate && !scratched) return "Knuffle! " + name + " scored " + points;
+    return scratched ? name + " scratched " + what : name + " scored " + points + " in " + what;
+  }
+
+  function pick(points, scratched) {
+    var sheet = ui.sheet;
+    if (!sheet || sheet.type !== "pick") return;
+    var box = R.BOX_BY_ID[sheet.box];
+    closeSheet();
+
+    if (sheet.amend) {
+      if (S.amend(sheet.team, sheet.box, points, scratched)) {
+        ui.justScored = { team: sheet.team, box: sheet.box };
+        render();
+        ui.justScored = null;
+        showToast(V.possessive(S.teamName(sheet.team)) + " " + box.label.toLowerCase() + (scratched ? " scratched" : " changed to " + points), false);
+      }
+      return;
+    }
+
+    var entry = S.score(sheet.box, points, scratched);
+    if (!entry) return;
+    ui.viewTeam = null;
+    ui.board = false;
+    ui.holdTeam = entry.team;
+    ui.justScored = { team: entry.team, box: entry.box };
+    render();
+    showToast(describe(entry.team, box, points, scratched), true);
+    if (box.celebrate && !scratched) celebrate();
+    timers.hold = setTimeout(finishHold, HOLD_MS);
+  }
+
+  function undo() {
+    var removed = S.undo();
+    resetView();
+    hideToast();
+    render();
+    if (removed) {
+      var box = R.BOX_BY_ID[removed.box];
+      showToast("Removed: " + describe(removed.team, box, removed.points, removed.scratched), S.game.log.length > 0);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function startGame(teams) {
+    S.newGame(teams);
+    resetView();
+    hideToast();
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  function backToSetup() {
+    var game = S.game;
+    if (game) {
+      // Put teams back in their colour slots, and remember who started.
+      var bySlot = game.teams.slice().sort(function (a, b) {
+        return R.TEAM_COLORS.indexOf(a.color) - R.TEAM_COLORS.indexOf(b.color);
+      });
+      ui.draft = {
+        count: game.teams.length,
+        names: bySlot.map(function (t) { return t.name; }),
+        first: Math.max(0, bySlot.indexOf(game.teams[0]))
+      };
+    }
+    S.endGame();
+    resetView();
+    hideToast();
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- who goes first ----------
+
+  var rolling = false;
+
+  function rotate(list, k) {
+    return list.slice(k).concat(list.slice(0, k));
+  }
+
+  /** Picks a random starter, with a short "rolling" highlight unless reduced motion is on. */
+  function rollForFirst() {
+    if (rolling) return;
+    var n = ui.draft.count;
+    var pick = Math.floor(Math.random() * n);
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var base = 10 + n * 2;
+    var steps = reduce ? 0 : base + (((pick - base) % n) + n) % n; // steps % n === pick, so it lands on `pick`
+    var i = 0;
+    var opts = root.querySelectorAll("[data-first]");
+
+    function show(idx) {
+      Array.prototype.forEach.call(opts, function (o, j) {
+        o.setAttribute("aria-checked", String(j === idx));
+        o.classList.toggle("rolling", j === idx);
+      });
+    }
+
+    function finish() {
+      rolling = false;
+      ui.draft.first = pick;
+      render();
+      var name = (ui.draft.names[pick] || "").trim() || "Team " + (pick + 1);
+      showToast(name + " goes first", false);
+    }
+
+    if (!steps) { finish(); return; }
+    rolling = true;
+    (function tick() {
+      show(i % n);
+      if (i >= steps) { setTimeout(finish, 250); return; }
+      i++;
+      setTimeout(tick, 45 + i * 4);
+    })();
+  }
+
+  // ---------- events ----------
+
+  var actions = {
+    "set-count": function (el) {
+      ui.draft.count = Number(el.getAttribute("data-count"));
+      if (ui.draft.first >= ui.draft.count) ui.draft.first = 0;
+      render();
+    },
+    "set-first": function (el) {
+      if (rolling) return;
+      ui.draft.first = Number(el.getAttribute("data-first"));
+      render();
+    },
+    "random-first": rollForFirst,
+    start: function () {
+      if (rolling) return;
+      // Colours stay with their slot; the order is rotated so the chosen team plays first.
+      var teams = [];
+      for (var i = 0; i < ui.draft.count; i++) teams.push({ name: ui.draft.names[i] || "", color: R.TEAM_COLORS[i] });
+      startGame(rotate(teams, ui.draft.first));
+    },
+    "view-team": function (el) {
+      if (ui.holdTeam !== null) finishHold();
+      var t = Number(el.getAttribute("data-team"));
+      ui.board = false;
+      ui.viewTeam = t === S.currentTeam() ? null : t;
+      render();
+    },
+    "toggle-board": function () {
+      if (ui.holdTeam !== null) finishHold();
+      ui.board = !ui.board;
+      ui.viewTeam = null;
+      render();
+    },
+    "ask-new-game": function () {
+      openSheet(
+        { type: "confirm", onConfirm: backToSetup },
+        S.isOver()
+          ? V.confirmSheet("Start a new game?", "This game is saved in your history.", "New game", "Cancel")
+          : V.confirmSheet("End this game?", "Unfinished games aren’t saved, so these scores will be lost.", "End game", "Keep playing")
+      );
+    },
+    "open-history": function () {
+      if (ui.holdTeam !== null) finishHold();
+      hideToast();
+      ui.history = { tab: "teams", gameId: null };
+      render();
+      window.scrollTo({ top: 0 });
+    },
+    "close-history": function () {
+      ui.history = null;
+      render();
+      window.scrollTo({ top: 0 });
+    },
+    "history-tab": function (el) {
+      ui.history.tab = el.getAttribute("data-tab");
+      render();
+    },
+    "open-game": function (el) {
+      ui.history.gameId = el.getAttribute("data-game");
+      render();
+      window.scrollTo({ top: 0 });
+    },
+    "close-game": function () {
+      ui.history.gameId = null;
+      render();
+    },
+    "ask-delete-game": function (el) {
+      var id = el.getAttribute("data-game");
+      openSheet(
+        { type: "confirm", onConfirm: function () {
+          H.remove(id);
+          ui.history.gameId = null;
+          render();
+          showToast("Game deleted", false);
+        } },
+        V.confirmSheet("Delete this game?", "It will be removed from your history and stats. This can’t be undone.", "Delete game")
+      );
+    },
+    "ask-clear-history": function () {
+      openSheet(
+        { type: "confirm", onConfirm: function () {
+          H.clear();
+          render();
+          showToast("History deleted", false);
+        } },
+        V.confirmSheet("Delete all history?", "Every saved game and all team stats on this device will be removed. Export a backup first if you might want them back. This can’t be undone.", "Delete all")
+      );
+    },
+    "export-history": function () {
+      var blob = new Blob([H.exportJson()], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "knuffle-history-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast("Backup exported", false);
+    },
+    "import-history": function () {
+      var input = document.getElementById("importFile");
+      if (input) input.click();
+    },
+    "use-name": function (el) {
+      var name = el.getAttribute("data-name");
+      for (var i = 0; i < ui.draft.count; i++) {
+        if (!(ui.draft.names[i] || "").trim()) {
+          ui.draft.names[i] = name;
+          break;
+        }
+      }
+      render();
+    },
+    "open-box": function (el) {
+      openBox(Number(el.getAttribute("data-team")), el.getAttribute("data-box"));
+    },
+    pick: function (el) {
+      if (el.hasAttribute("data-scratch")) pick(0, true);
+      else pick(Number(el.getAttribute("data-points")), false);
+    },
+    "close-sheet": closeSheet,
+    confirm: function () {
+      var sheet = ui.sheet;
+      closeSheet();
+      if (sheet && sheet.onConfirm) sheet.onConfirm();
+    },
+    undo: undo,
+    "play-again": function () {
+      // The next team round the table starts the new game.
+      var teams = S.game.teams.map(function (t) { return { name: t.name, color: t.color }; });
+      startGame(rotate(teams, 1));
+    },
+    "new-teams": backToSetup
+  };
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-action]");
+    if (!el || el.disabled) return;
+    var fn = actions[el.getAttribute("data-action")];
+    if (fn) fn(el);
+  });
+
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "importFile" || !e.target.files || !e.target.files[0]) return;
+    var file = e.target.files[0];
+    if (file.size > 5 * 1024 * 1024) { showToast("That file is too large to be a Knuffle backup", false); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var result = H.importJson(String(reader.result));
+        render();
+        showToast(result.added === 1 ? "Imported 1 game" : "Imported " + result.added + " games", false);
+      } catch (err) {
+        showToast("That file isn’t a Knuffle backup", false);
+      }
+    };
+    reader.onerror = function () { showToast("Couldn’t read that file", false); };
+    reader.readAsText(file);
+  });
+
+  document.addEventListener("input", function (e) {
+    var i = e.target.getAttribute && e.target.getAttribute("data-name-index");
+    if (i === null || i === undefined) return;
+    ui.draft.names[Number(i)] = e.target.value;
+    var label = root.querySelector('[data-first="' + i + '"] span');
+    if (label) label.textContent = e.target.value.trim() || "Team " + (Number(i) + 1);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (ui.sheet) {
+      if (e.key === "Escape") { e.preventDefault(); closeSheet(); }
+      else if (e.key === "Tab") trapFocus(e);
+      return;
+    }
+    var i = e.target.getAttribute && e.target.getAttribute("data-name-index");
+    if (e.key === "Enter" && i !== null && i !== undefined) {
+      e.preventDefault();
+      var next = root.querySelector('[data-name-index="' + (Number(i) + 1) + '"]');
+      if (next) next.focus();
+      else actions.start();
+    }
+  });
+
+  // ---------- start ----------
+
+  S.load();
+  render();
+})(window.Knuffle);
+
+</script>
+  </body>
+</html>

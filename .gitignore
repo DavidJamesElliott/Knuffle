@@ -1,0 +1,4 @@
+# Local tooling and build output
+.claude/
+dist/
+__pycache__/
