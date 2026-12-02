@@ -319,6 +319,46 @@
     window.scrollTo({ top: 0 });
   }
 
+  // ---------- appearance (light / dark) ----------
+
+  var THEME_KEY = "knuffle.theme";
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function themePref() {
+    try {
+      var v = localStorage.getItem(THEME_KEY);
+      return v === "light" || v === "dark" ? v : "auto";
+    } catch (e) {
+      return "auto";
+    }
+  }
+
+  function applyTheme() {
+    var pref = themePref();
+    var dark = pref === "dark" || (pref === "auto" && !!darkQuery && darkQuery.matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var meta = document.getElementById("themeColor");
+    if (meta) meta.setAttribute("content", dark ? "#171615" : "#FBF7F4");
+  }
+
+  function setTheme(pref) {
+    try {
+      if (pref === "auto") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, pref);
+    } catch (e) { /* can't remember it, but still switch for now */ }
+    applyTheme();
+    if (pref !== "auto" && themePref() !== pref) {
+      // Storage is blocked: apply the choice for this visit anyway.
+      document.documentElement.setAttribute("data-theme", pref);
+    }
+  }
+
+  if (darkQuery) {
+    var onDeviceChange = function () { if (themePref() === "auto") applyTheme(); };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", onDeviceChange);
+    else if (darkQuery.addListener) darkQuery.addListener(onDeviceChange);
+  }
+
   // ---------- who goes first ----------
 
   var rolling = false;
@@ -404,6 +444,16 @@
           ? V.confirmSheet("Start a new game?", "This game is saved in your history.", "New game", "Cancel")
           : V.confirmSheet("End this game?", "Unfinished games aren’t saved, so these scores will be lost.", "End game", "Keep playing")
       );
+    },
+    "open-theme": function () {
+      openSheet({ type: "theme" }, V.themeSheet(themePref()));
+    },
+    "set-theme": function (el) {
+      var pref = el.getAttribute("data-theme-value");
+      setTheme(pref);
+      Array.prototype.forEach.call(sheetRoot.querySelectorAll("[data-theme-value]"), function (b) {
+        b.setAttribute("aria-checked", String(b === el));
+      });
     },
     "open-history": function () {
       if (ui.holdTeam !== null) finishHold();

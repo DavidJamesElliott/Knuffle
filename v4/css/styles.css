@@ -35,8 +35,9 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Dark theme. The <html data-theme> attribute is set by a tiny script in index.html
+   from the Appearance choice (Automatic follows the device setting). */
+:root[data-theme="dark"] {
     --bg: #171615;
     --card: #211f1d;
     --soft: #2a2725;
@@ -59,7 +60,6 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
 
     color-scheme: dark;
-  }
 }
 
 [data-color="peach"] { --tint: var(--peach-tint); --ink: var(--peach-ink); --strong: var(--peach-strong); }
@@ -85,6 +85,7 @@ body {
   font-feature-settings: "tnum" 1, "cv11" 1;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.3s, color 0.3s;
 }
 
 h1, h2, p { margin: 0; }
@@ -187,7 +188,7 @@ input { font: inherit; color: inherit; }
 .bonus { padding: 0 2px; }
 .bonus-labels { display: flex; justify-content: space-between; font-size: 13px; opacity: 0.85; }
 .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.6); margin-top: 6px; overflow: hidden; }
-@media (prefers-color-scheme: dark) { .bar { background: rgba(255, 255, 255, 0.08); } }
+[data-theme="dark"] .bar { background: rgba(255, 255, 255, 0.08); }
 .bar > div { height: 100%; border-radius: 3px; background: var(--strong); transition: width 0.6s var(--ease); }
 
 /* ---------- score sheet ---------- */
@@ -361,7 +362,7 @@ button.row:active { background: var(--soft); }
 /* ---------- history ---------- */
 
 .tabs { grid-template-columns: 1fr 1fr; background: rgba(255, 255, 255, 0.5); }
-@media (prefers-color-scheme: dark) { .tabs { background: rgba(255, 255, 255, 0.05); } }
+[data-theme="dark"] .tabs { background: rgba(255, 255, 255, 0.05); }
 .tabs button { font-size: 15px; min-height: 42px; }
 .tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
 
@@ -488,7 +489,27 @@ button.row:active { background: var(--soft); }
   background: rgba(255, 255, 255, 0.16); color: inherit; border-radius: 999px;
   min-height: 38px; padding: 0 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
 }
-@media (prefers-color-scheme: dark) { .toast button { background: rgba(0, 0, 0, 0.1); } }
+[data-theme="dark"] .toast button { background: rgba(0, 0, 0, 0.1); }
+
+/* ---------- appearance sheet ---------- */
+
+.theme-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.theme-opt {
+  display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 16px;
+  border-radius: var(--radius); background: var(--soft); text-align: left;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.theme-opt .icon { width: 22px; height: 22px; color: var(--muted); }
+.theme-opt strong { display: block; font-weight: 500; }
+.theme-opt small { display: block; font-size: 13px; color: var(--muted); }
+.theme-opt .check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); flex: none; }
+.theme-opt[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--text); }
+.theme-opt[aria-checked="true"] .icon { color: var(--text); }
+.theme-opt[aria-checked="true"] .check { box-shadow: inset 0 0 0 6px var(--text); }
+.sheet-actions.single { grid-template-columns: 1fr; }
+.setup-top { gap: 8px; }
+.setup-top .icon-btn { background: var(--card); box-shadow: var(--shadow); width: 36px; height: 36px; }
+.setup-top .icon-btn .icon { width: 18px; height: 18px; }
 .toast .icon { width: 16px; height: 16px; }
 
 /* ---------- confetti ---------- */

@@ -53,7 +53,11 @@ window.Knuffle = window.Knuffle || {};
     chevron: "<svg " + STROKE + '><path d="M9 6l6 6-6 6"/></svg>',
     download: "<svg " + STROKE + '><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>',
     upload: "<svg " + STROKE + '><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>',
-    trash: "<svg " + STROKE + '><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>'
+    trash: "<svg " + STROKE + '><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+    theme: "<svg " + STROKE + '><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>',
+    sun: "<svg " + STROKE + '><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>',
+    moon: "<svg " + STROKE + '><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg>',
+    device: "<svg " + STROKE + '><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>'
   };
 
   function boxIcon(box) {
@@ -68,6 +72,7 @@ window.Knuffle = window.Knuffle || {};
     if (opts.board !== undefined) {
       right += '<button type="button" class="icon-btn" data-action="toggle-board" aria-pressed="' + !!opts.board + '" aria-label="' + (opts.board ? "Show score sheet" : "Show all teams") + '">' + (opts.board ? ICONS.sheet : ICONS.board) + "</button>";
     }
+    right += '<button type="button" class="icon-btn" data-action="open-theme" aria-label="Appearance">' + ICONS.theme + "</button>";
     if (opts.history) right += '<button type="button" class="icon-btn" data-action="open-history" aria-label="History and stats">' + ICONS.history + "</button>";
     if (opts.restart) right += '<button type="button" class="icon-btn" data-action="ask-new-game" aria-label="New game">' + ICONS.restart + "</button>";
     return '<div class="topbar">' + left + '<div class="topbar-actions">' + right + "</div></div>";
@@ -100,7 +105,7 @@ window.Knuffle = window.Knuffle || {};
 
     return (
       '<main class="setup">' +
-      '<div class="setup-top">' + (hasHistory ?'<button type="button" class="pill pill-icon" data-action="open-history">' + ICONS.history + "History and stats</button>" : "") + "</div>" +
+      '<div class="setup-top"><button type="button" class="icon-btn" data-action="open-theme" aria-label="Appearance">' + ICONS.theme + "</button>" + (hasHistory ? '<button type="button" class="pill pill-icon" data-action="open-history">' + ICONS.history + "History and stats</button>" : "") + "</div>" +
       '<div class="setup-head"><div class="logo">' + dice(5) + "</div><h1>Knuffle</h1><p>Set up a new game</p></div>" +
       '<section class="card"><h2 id="countLabel">How many teams?</h2><div class="segmented" role="radiogroup" aria-labelledby="countLabel">' + seg + "</div></section>" +
       '<section class="card"><h2>Team names</h2><div class="name-list">' + names + "</div>" + recentHtml + "</section>" +
@@ -459,6 +464,29 @@ window.Knuffle = window.Knuffle || {};
     );
   }
 
+  function themeSheet(pref) {
+    var choices = [
+      ["auto", ICONS.device, "Automatic", "Match this device’s setting"],
+      ["light", ICONS.sun, "Light", "Always light"],
+      ["dark", ICONS.moon, "Dark", "Always dark, easier in a dim room"]
+    ];
+    var opts = choices.map(function (c) {
+      return (
+        '<button type="button" class="theme-opt" role="radio" aria-checked="' + (pref === c[0]) + '" data-action="set-theme" data-theme-value="' + c[0] + '">' +
+        c[1] + "<span><strong>" + c[2] + "</strong><small>" + c[3] + '</small></span><span class="check" aria-hidden="true"></span></button>'
+      );
+    }).join("");
+    return (
+      '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">' +
+      '<div class="grip" aria-hidden="true"></div>' +
+      '<h2 id="sheetTitle">Appearance</h2>' +
+      '<p class="sheet-sub">Choose how Knuffle looks on this device.</p>' +
+      '<div class="theme-options" role="radiogroup" aria-labelledby="sheetTitle">' + opts + "</div>" +
+      '<div class="sheet-actions single"><button type="button" class="btn btn-secondary" data-action="close-sheet">Done</button></div>' +
+      "</div>"
+    );
+  }
+
   function toast(text) {
     return "<span>" + esc(text) + '</span><button type="button" data-action="undo">' + ICONS.undo + "Undo</button>";
   }
@@ -478,6 +506,7 @@ window.Knuffle = window.Knuffle || {};
     gameDetail: gameDetail,
     pickSheet: pickSheet,
     confirmSheet: confirmSheet,
+    themeSheet: themeSheet,
     toast: toast
   };
 })(window.Knuffle);
