@@ -204,7 +204,7 @@ window.Knuffle = window.Knuffle || {};
       else lower += html;
     });
     var bonusRow =
-      '<div class="row is-static' + (ctx.sheet.bonus ? " bonus-earned" : "") + '"><span class="row-icon">' + ICONS.plus + '</span><span class="row-label">Bonus</span><span class="row-value">' +
+      '<div class="row is-static' + (ctx.sheet.bonus ? " bonus-earned" : "") + '"><span class="row-icon">' + ICONS.plus + '</span><span class="row-label">Bonus - Above the line</span><span class="row-value">' +
       (ctx.sheet.bonus ? "+" + ctx.sheet.bonus : "–") + "</span></div>";
     var who = esc(possessive(S.teamName(ctx.viewTeam)));
 
