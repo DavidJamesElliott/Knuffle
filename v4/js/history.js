@@ -111,13 +111,40 @@ window.Knuffle = window.Knuffle || {};
     });
   }
 
+  /**
+   * One spelling for a name, the one used most recently.
+   * "Owls" and "owls" are the same team; screens should not show both.
+   */
+  function displayName(name) {
+    if (!name) return name;
+    var k = key(name);
+    var games = list();
+    var g, t, i, j;
+    for (i = 0; i < games.length; i++) {
+      g = games[i];
+      for (j = 0; j < g.teams.length; j++) {
+        t = g.teams[j];
+        if (t.name && key(t.name) === k) return t.name;
+      }
+    }
+    return name;
+  }
+
   /** Best single-game score across all games (named or not). */
   function highScore(excludeId) {
     var best = null;
     list().forEach(function (g) {
       if (g.id === excludeId) return;
       S.standingsOf(g).forEach(function (r) {
-        if (!best || r.total > best.total) best = { total: r.total, name: S.teamNameOf(g, r.team), color: g.teams[r.team].color, at: when(g) };
+        if (!best || r.total > best.total) {
+          var stored = g.teams[r.team].name;
+          best = {
+            total: r.total,
+            name: stored ? displayName(stored) : S.teamNameOf(g, r.team),
+            color: g.teams[r.team].color,
+            at: when(g)
+          };
+        }
       });
     });
     return best;
@@ -186,6 +213,7 @@ window.Knuffle = window.Knuffle || {};
     clear: clear,
     teamStats: teamStats,
     highScore: highScore,
+    displayName: displayName,
     bestBefore: bestBefore,
     recentNames: recentNames,
     exportJson: exportJson,

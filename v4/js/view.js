@@ -105,7 +105,11 @@ window.Knuffle = window.Knuffle || {};
 
     return (
       '<main class="setup">' +
-      '<div class="setup-top"><button type="button" class="icon-btn" data-action="open-theme" aria-label="Appearance">' + ICONS.theme + "</button>" + (hasHistory ? '<button type="button" class="pill pill-icon" data-action="open-history">' + ICONS.history + "History and stats</button>" : "") + "</div>" +
+      '<div class="setup-top">' +
+      (hasHistory ? "" : '<button type="button" class="import-link" data-action="import-history">Import a backup</button><input type="file" id="importFile" accept="application/json,.json" hidden>') +
+      '<button type="button" class="icon-btn" data-action="open-theme" aria-label="Appearance">' + ICONS.theme + "</button>" +
+      (hasHistory ? '<button type="button" class="pill pill-icon" data-action="open-history">' + ICONS.history + "History and stats</button>" : "") +
+      "</div>" +
       '<div class="setup-head"><div class="logo">' + dice(5) + "</div><h1>Knuffle</h1><p>Set up a new game</p></div>" +
       '<section class="card"><h2 id="countLabel">How many teams?</h2><div class="segmented" role="radiogroup" aria-labelledby="countLabel">' + seg + "</div></section>" +
       '<section class="card"><h2>Team names</h2><div class="name-list">' + names + "</div>" + recentHtml + "</section>" +
@@ -218,7 +222,14 @@ window.Knuffle = window.Knuffle || {};
 
   // ---------- board (every team side by side, for the current game or one from history) ----------
 
-  function board(game, current) {
+  /** History shows one spelling per team: the most recently used one. */
+  function teamLabel(game, team, canonical) {
+    var stored = game.teams[team].name;
+    if (canonical && stored && K.history && K.history.displayName) return K.history.displayName(stored);
+    return S.teamNameOf(game, team);
+  }
+
+  function board(game, current, canonical) {
     var teams = game.teams.map(function (_, t) { return t; });
     var entries = teams.map(function (t) { return S.entriesOf(game, t); });
     var sheets = S.scoresOf(game);
@@ -228,7 +239,7 @@ window.Knuffle = window.Knuffle || {};
     };
 
     var head = '<tr><th><span class="sr-only">Box</span></th>' + teams.map(function (t) {
-      return "<th" + cls(t) + ' data-color="' + game.teams[t].color + '"><span class="head">' + esc(S.teamNameOf(game, t)) + "</span></th>";
+      return "<th" + cls(t) + ' data-color="' + game.teams[t].color + '"><span class="head">' + esc(teamLabel(game, t, canonical)) + "</span></th>";
     }).join("") + "</tr>";
 
     var body = "";
@@ -241,7 +252,7 @@ window.Knuffle = window.Knuffle || {};
       }).join("") + "</tr>";
       if (i === 5) {
         body += '<tr class="sum"><td>Above the line</td>' + teams.map(function (t) { return "<td" + cls(t) + ">" + sheets[t].upper + "</td>"; }).join("") + "</tr>";
-        body += "<tr><td>Bonus</td>" + teams.map(function (t) { return "<td" + cls(t) + ">" + (sheets[t].bonus ? "+" + sheets[t].bonus : "–") + "</td>"; }).join("") + "</tr>";
+        body += "<tr><td>Above the line bonus</td>" + teams.map(function (t) { return "<td" + cls(t) + ">" + (sheets[t].bonus ? "+" + sheets[t].bonus : "–") + "</td>"; }).join("") + "</tr>";
       }
     });
     body += '<tr class="sum total"><td>Total</td>' + teams.map(function (t) { return "<td" + cls(t) + ">" + sheets[t].total + "</td>"; }).join("") + "</tr>";
@@ -251,9 +262,9 @@ window.Knuffle = window.Knuffle || {};
 
   // ---------- results ----------
 
-  function winnerTitle(game, ranked) {
+  function winnerTitle(game, ranked, canonical) {
     var winners = ranked.filter(function (r) { return r.place === 1; });
-    var names = winners.map(function (r) { return S.teamNameOf(game, r.team); });
+    var names = winners.map(function (r) { return teamLabel(game, r.team, canonical); });
     var title = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
     var eyebrow = game.teams.length === 1 ? "Final score" : winners.length > 1 ? "It’s a tie" : "Winner";
     return { eyebrow: eyebrow, title: title, points: winners[0].total };
@@ -268,7 +279,7 @@ window.Knuffle = window.Knuffle || {};
     );
   }
 
-  function podium(game, ranked, badges) {
+  function podium(game, ranked, badges, canonical) {
     var sheets = S.scoresOf(game);
     return '<ol class="podium" aria-label="Final standings">' + ranked.map(function (r) {
       var t = game.teams[r.team];
@@ -278,7 +289,7 @@ window.Knuffle = window.Knuffle || {};
       return (
         '<li data-color="' + t.color + '"' + (r.place === 1 ? ' class="first"' : "") + ">" +
         '<span class="place" aria-label="Place ' + r.place + '">' + r.place + "</span>" +
-        '<span class="who"><strong>' + esc(S.teamNameOf(game, r.team)) + "</strong><span>" + detail + "</span>" + badge + "</span>" +
+        '<span class="who"><strong>' + esc(teamLabel(game, r.team, canonical)) + "</strong><span>" + detail + "</span>" + badge + "</span>" +
         '<span class="pts">' + r.total + "</span></li>"
       );
     }).join("") + "</ol>";
@@ -337,7 +348,7 @@ window.Knuffle = window.Knuffle || {};
         stat("Wins", s.multiGames ? s.wins + " <small>" + s.winRate + "%</small>" : "–") +
         stat("Average", s.average) +
         stat("Best", s.best) +
-        stat("Bonus", s.bonusRate + "%") +
+        stat("Above the line bonus", s.bonusRate + "%") +
         stat("Knuffles", s.knuffles) +
         "</div></article>"
       );
@@ -350,9 +361,9 @@ window.Knuffle = window.Knuffle || {};
     return '<div class="game-list">' + games.map(function (g) {
       var ranked = S.standingsOf(g);
       var teams = ranked.map(function (r) {
-        return '<span class="mini" data-color="' + g.teams[r.team].color + '"' + (r.place === 1 && g.teams.length > 1 ? ' data-win="1"' : "") + ">" + esc(S.teamNameOf(g, r.team)) + " <b>" + r.total + "</b></span>";
+        return '<span class="mini" data-color="' + g.teams[r.team].color + '"' + (r.place === 1 && g.teams.length > 1 ? ' data-win="1"' : "") + ">" + esc(teamLabel(g, r.team, true)) + " <b>" + r.total + "</b></span>";
       }).join("");
-      var w = winnerTitle(g, ranked);
+      var w = winnerTitle(g, ranked, true);
       return (
         '<button type="button" class="game-row" data-action="open-game" data-game="' + esc(g.id) + '" aria-label="' + esc(formatDate(g.finishedAt || g.startedAt, true)) + ", " + esc(w.eyebrow + ": " + w.title) + '">' +
         '<span class="game-date">' + esc(formatDate(g.finishedAt || g.startedAt, true)) + "</span>" +
@@ -389,7 +400,7 @@ window.Knuffle = window.Knuffle || {};
 
   function gameHero(game) {
     var ranked = S.standingsOf(game);
-    var w = winnerTitle(game, ranked);
+    var w = winnerTitle(game, ranked, true);
     return (
       topbar({ back: "close-game" }) +
       '<div><p class="eyebrow">' + esc(formatDate(game.finishedAt || game.startedAt, true)) + "</p><h1>" + esc(w.title) + "</h1></div>" +
@@ -399,8 +410,8 @@ window.Knuffle = window.Knuffle || {};
 
   function gameDetail(game) {
     return (
-      podium(game, S.standingsOf(game)) +
-      board(game, -1) +
+      podium(game, S.standingsOf(game), null, true) +
+      board(game, -1, true) +
       '<div class="actions"><button type="button" class="btn btn-ghost btn-block danger-text" data-action="ask-delete-game" data-game="' + esc(game.id) + '">' + ICONS.trash + "Delete this game</button></div>"
     );
   }

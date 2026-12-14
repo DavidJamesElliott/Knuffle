@@ -191,12 +191,14 @@
     clearTimeout(timers.toast);
     toastEl.innerHTML = withUndo ? V.toast(text) : "<span>" + V.esc(text) + "</span>";
     toastEl.classList.add("show");
+    document.body.classList.add("has-toast");
     timers.toast = setTimeout(hideToast, withUndo ? TOAST_UNDO_MS : TOAST_MS);
   }
 
   function hideToast() {
     clearTimeout(timers.toast);
     toastEl.classList.remove("show");
+    document.body.classList.remove("has-toast");
   }
 
   function celebrate() {
@@ -236,7 +238,12 @@
   }
 
   function openBox(team, boxId) {
-    if (ui.holdTeam !== null) { finishHold(); return; }
+    // A tap during the handover belongs to the team whose turn it is now.
+    if (ui.holdTeam !== null) {
+      finishHold();
+      if (!S.game || S.isOver()) return;
+      team = S.currentTeam();
+    }
     var box = R.BOX_BY_ID[boxId];
     var entry = S.entriesFor(team)[boxId];
     if (!box) return;
@@ -425,7 +432,11 @@
       startGame(rotate(teams, ui.draft.first));
     },
     "view-team": function (el) {
-      if (ui.holdTeam !== null) finishHold();
+      // The highlighted chip is the team who just scored. That tap only ends the hold.
+      if (ui.holdTeam !== null) {
+        finishHold();
+        return;
+      }
       var t = Number(el.getAttribute("data-team"));
       ui.board = false;
       ui.viewTeam = t === S.currentTeam() ? null : t;
@@ -559,8 +570,13 @@
 
   document.addEventListener("change", function (e) {
     if (e.target.id !== "importFile" || !e.target.files || !e.target.files[0]) return;
-    var file = e.target.files[0];
-    if (file.size > 5 * 1024 * 1024) { showToast("That file is too large to be a Knuffle backup", false); return; }
+    var input = e.target;
+    var file = input.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+      input.value = "";
+      showToast("That file is too large to be a Knuffle backup", false);
+      return;
+    }
     var reader = new FileReader();
     reader.onload = function () {
       try {
@@ -570,15 +586,32 @@
       } catch (err) {
         showToast("That file isn’t a Knuffle backup", false);
       }
+      input.value = "";
     };
-    reader.onerror = function () { showToast("Couldn’t read that file", false); };
+    reader.onerror = function () {
+      input.value = "";
+      showToast("Couldn’t read that file", false);
+    };
     reader.readAsText(file);
   });
 
   document.addEventListener("input", function (e) {
     var i = e.target.getAttribute && e.target.getAttribute("data-name-index");
     if (i === null || i === undefined) return;
-    ui.draft.names[Number(i)] = e.target.value;
+    var idx = Number(i);
+    var start = e.target.selectionStart;
+    var end = e.target.selectionEnd;
+    ui.draft.names[idx] = e.target.value;
+    if (root.getAttribute("data-screen") === "setup") {
+      // Redraw so Recent comes back when a prefilled name is cleared, without losing the caret.
+      render();
+      var again = root.querySelector('[data-name-index="' + idx + '"]');
+      if (again) {
+        again.focus({ preventScroll: true });
+        if (again.setSelectionRange && start !== null && start !== undefined) again.setSelectionRange(start, end);
+      }
+      return;
+    }
     var label = root.querySelector('[data-first="' + i + '"] span');
     if (label) label.textContent = e.target.value.trim() || "Team " + (Number(i) + 1);
   });
