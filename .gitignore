@@ -2,3 +2,30 @@
 .claude/
 dist/
 __pycache__/
+
+# Note: docs/ is build output too, but it stays committed because GitHub Pages serves it.
+
+# Dependencies and caches (none today; here in case tests or tools are added)
+node_modules/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.cache/
+coverage/
+
+# Secrets and local environment (the app uses none today)
+.env
+.env.*
+!.env.example
+
+# History backups exported from the app contain team names: keep them out of git
+knuffle-history-*.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
