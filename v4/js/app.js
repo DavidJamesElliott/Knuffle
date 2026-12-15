@@ -71,6 +71,7 @@
       var again = root.querySelector(key);
       if (again) again.focus({ preventScroll: true });
     }
+    if (window.KnufflePwa) window.KnufflePwa.onRender();
   }
 
   function renderTurn() {

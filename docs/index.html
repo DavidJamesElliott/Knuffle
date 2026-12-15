@@ -16,6 +16,10 @@
       })();
     </script>
     <meta name="description" content="Score keeper for Knuffle dice games." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Knuffle" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Knuffle</title>
 
     <!-- Inter is self-hosted from css/styles.css (v4/fonts/). The system font is the fallback. -->
@@ -601,6 +605,19 @@ body.has-toast .app { padding-bottom: calc(104px + env(safe-area-inset-bottom));
 }
 .toast .icon { width: 16px; height: 16px; }
 
+.update {
+  position: fixed; z-index: 35; left: 50%; top: calc(12px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  max-width: calc(100% - 24px); padding: 8px 8px 8px 16px;
+  background: var(--card); color: var(--text); border-radius: 999px;
+  box-shadow: var(--shadow); font-size: 14px;
+}
+.update button {
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--primary); color: var(--on-primary); font-weight: 500;
+}
+
 /* ---------- confetti ---------- */
 
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
@@ -627,16 +644,90 @@ body.has-toast .app { padding-bottom: calc(104px + env(safe-area-inset-bottom));
 
 </style>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTYnIGZpbGw9JyNENEVGRTMnLz48ZyBmaWxsPScjMkY1RTRBJz48Y2lyY2xlIGN4PScyMScgY3k9JzIxJyByPSc1LjUnLz48Y2lyY2xlIGN4PSc0MycgY3k9JzIxJyByPSc1LjUnLz48Y2lyY2xlIGN4PSczMicgY3k9JzMyJyByPSc1LjUnLz48Y2lyY2xlIGN4PScyMScgY3k9JzQzJyByPSc1LjUnLz48Y2lyY2xlIGN4PSc0MycgY3k9JzQzJyByPSc1LjUnLz48L2c+PC9zdmc+Cg==" />
-    <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAE10lEQVR42u3dLW8UURSA4flHaDwKgUJgwFRUkeAIlUUWHKkjqUKAISEIBCFBIMAg1iBQm2D5C5xkSLPAduhO77177u6TvKJNN50zN+/O/TxnhsXPJbCWQROAHCAHyAFygBwgB8gBcoAcIAdADpAD5AA5QA6QA+QAOUAOkAMgB8gBcoAcIAfIAXKAHCAHyAGQA+QAOUAOkAPkADlADpAD5AA5gH7leLv49OrL++MXp0H8EPQS+RjteeRxI+Qow+m7lwcnR9fu3VzLneMH8YHPP75lCztCisAivIsij5uKD5BjJk9en10/vH1R464SH4svZRJFIowI5vKRx22SY7Me5Najw8s07io3Htzd+hM7AogwNo08bjZnXzMkNOOSX7u1bPFZHZeeHXbcckI/hmxmzG7f7fpxFTPOyebHsDPPjC22chGnEz4/EskxY5wxMf5oNj6NC80YZ0yMP8ixZm5Sqn1HHj5/2ibyuFDZyPPMX7LIUapDWeXD96+1w45LFA87moIchUdz/xLrDbUjj0vUiDzJ+lgKOSbWQK848qgdecHRxl/rp+T4TY32bdCz1OhTziFHyXngWs4+vqkXefzzepFnmNMOGTYt6zVx1WFHpQHHSIZt5+3LUbWJ+5WjwWiaHOTQrehWyLE/A1JymMqayv6PieN0+7kIFg1CjrrL5w323orvulk+X7PrbeNtdeMtyXnYLLuyxUf+9589bhN5XGj3JrG55Ch7ZKbll6/sY6/lMaXOjgl2MYOtOqd1TLDuyLTfA8bZ0pyGhClunbZvv5F3ltQ0Y/wRHX/j3mRt/zJj/JEhHaundMgYlG20hBBThjzpkBvNX+I2E+b6dpBIHasIMa+beIrEn6JxG6xnzIg8ApuOPG4tYeT9lWCIRown9ljFYCR+LdWy8cWNXa5ICBj/c/wQv5b6NleNnBwVn//hwUQmVfwpPpD2mU+OFFUS8tR3IEfGqVDaCQU5LEWQwyImOXrfuNmf/mXYkxFowS3fVBun5Eh3WCTPkQtypDtmluewFjmWqcrCZCuxQo5lhmpSaeszkWNmn1IvtWTne5Ydl6NqOl1H9dfJ0W7AsSfDjsEk1oSWHOQgh26FHAak5DCVJYdFMHJYPieHjTdy2LInh8M+Dvs4JuiYoAPGDhiTQ2oCOSQ1kUM6JDkkUpNjqQQDORRvUbxF2SdlnxSMWygYZynCIooitSJX3lp5a4XxFcb3Sg2v1PAyHi/jIYfXeHmN19ILAL0AcOnVoV4d6qXDXjrsdeVeVy4RfiGFnxwi163oVnZFjoJbKrs0IM2wyWIqayqbW46DkyOLYKtEg5Cj7vJ5gzFdpWGH5fM/sPG2uvFmV3ZZtcRKg123SntvecrCDDtZn6nlkZmyx5RSVZPKdUywVOfSeB5YajYet++YYN1W7veAcbYEhSFh0spVnh+dpiZke2akTmqaMf7IkBo0Lx0rblZS08bzlx6rJGxa3yFzycohfy2eifXTOE4XH0iYaxohRWATxx/jpvLXCRo6qsgTG5VjFYP4oaO642O055F3VCFof4u3gBwgB8gBcoAcIAfIAXKAHAA5QA6QA+QAOUAOkAPkADlADpADIAfIAXKAHCAHyAFygBwgB8gBkAPkADlADpAD5AA5QA6QA+QAyAFyYAa/AGAQtAGrtzGEAAAAAElFTkSuQmCC" />
+    <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAE/UlEQVR42u3dLW8UURSA4f1HaDwKgULUgKmoIqkjVBbZ4kgdSVUFNSQEgWiaIBDUVNQgqkiw/AVOsqTZwnTozt47e+7sk7yiTTfdMzfvzP08Z2ZXv34Ancw0AcgBcoAcIAfIAXKAHCAHyAFyAOQAOUAOkAPkADlADpAD5AA5AHKAHCAHyAFygBwgB8gBcoAcADlADpAD5AA5QA6QA+QAOUAOkANoV45PV19PL872T46C+CFoJfJ5tDeRx4WQowxHn99vH+w9eP64k6393fjAt5/fs4UdIUVgEd5dkcdFxQfIMZDDD8cPd57e1biLxMfipkyiSIQRwdw/8rhMcizXgzx5tXOfxl3k0e6ztT+xI4AIY9nI42Jz9jWzhGbc87brZI3P6vjqwWHHJSf0Y5bNjMHtu14/VjHjhmx+zCbzzFhjKxdxOuHzI5EcA8YZPeOP0can8UUDxhk94w9ydMxNSrXvnJfv3owTeXxR2cjzzF+yyFGqQ1nk/PqydtjxFcXDjqYgR+HR3L/snxzVjjy+okbkSdbHUsjRswa64sijduQFRxt/rZ+S4w812neEnqVGn3IDOUrOAzs5/vKxXuTxz+tFnmFOu345Ti/O6jVx1WFHpQHHnAzbzuuXo2oTtyvHCKNpcpBDt6JbIcfmDEjJYSprKvs/eo7TbeYiWDQIOeoun4+w91Z8183yeceut423xY23JOdhs+zKFh/5v3j7epzI44umN4nNJUfZIzNj3nxlH3tjHlNq7JhgEzPYqnNaxwTrjkzbPWCcLc0pXWrCiq3caGpCQjPyJjUNGH9Exz9yb9LZvwwYf2RIx2opHTIGZUstIcSUIU865FLzl7jMhLm+DSRSn19fxryu5ykSf4rGHWE9Y0DkEVh/5HFpCSNvrwRDNGI8sedVDObEr6VaNm7c04uzww/H8/8cP8Svpe7mqpGTo+LzPzzoyaSKP8UH0j7zyZGiSkKe+g7kyDgVSjuhIIelCHJYxCRH6xs3m9O/zDZkBFpwyzfVxik50h0WyXPkghzpjpnlOaxFjpUoXhYmW4kVcgynYDWptPWZyDGwT6mXWjL5nmXiclRNp2uo/jo5xhtwbMiwY+JyTD4RnhzkIIduhRwGpOQwlSWHRTByGHZYPrfxZuPNlr1JLDkc9iGHY4LkcMCYHFITyCGpiRzSIcnRoiISqacghxIM5OhoWcVbyNFxNyv7RI5iEwoF46Yvh1KT5JjaIqYitc1sfyhvPSk5FMZXGH+8IxdeqTERObyMx8t46o7mvMZrmnJ4AaAXAN6JV4d6degaktK8dJgcXlc+UTnaTYSffAo/OcihW9GttChHwS2VKQ1IM2yymMqayuaWY/tgzyLYItEg5Ki7fD7CmK7SsMPy+S1svC1uvNmVvUXxEisj7LpV2nvLUxYm0UmwgvWZxjwyU/aYUqpqUrmOCZbqXEaeB5aajcflOyZYt5XbPWCcLUEhXWrCis+PRlMTsj0zUic1DRh/ZEgNGpaOFRcrqWnp+UuLVRKWre+QuWRl9iz7eFb3rJ9u7e/GBxLmmkZIEVjP8ce4qPx1gpqpzxEP3tOLs3kVg/ihobrj82hvIm+oQtDmFm8BOUAOkAPkADlADpAD5AA5AHKAHCAHyAFygBwgB8gBcoAcIAdADpAD5AA5QA6QA+QAOUAOkAMgB8gBcoAcIAfIAXKAHCAHyAGQA+TAAH4DYBC0AcLrTUoAAAAASUVORK5CYII=" />
   </head>
   <body>
     <div id="app" class="app"></div>
     <div id="sheetRoot"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div id="update" class="update" hidden>
+      <span>A new version is ready.</span>
+      <button type="button" id="updateReload">Reload</button>
+    </div>
 
     <noscript>Knuffle needs JavaScript turned on to keep score.</noscript>
 
+    <script>
+      /* Installable copy when this page is served over http(s). file:// and the
+         single-file attachment do not register anything, so a missing sw.js is silent. */
+      (function () {
+        var waiting = null;
+        var reloadOnChange = false;
+        var watch = null;
+        var banner = document.getElementById("update");
+        var button = document.getElementById("updateReload");
+
+        function playing() {
+          try {
+            var store = window.Knuffle && window.Knuffle.store;
+            return !!(store && store.game && !store.isOver());
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function maybeShow() {
+          if (!waiting || !banner) return;
+          if (playing()) {
+            if (!watch) watch = setInterval(maybeShow, 2000);
+            return;
+          }
+          if (watch) { clearInterval(watch); watch = null; }
+          banner.hidden = false;
+        }
+
+        window.KnufflePwa = { onRender: maybeShow };
+
+        if (button) button.addEventListener("click", function () {
+          if (!waiting) return;
+          reloadOnChange = true;
+          waiting.postMessage({ type: "skip-waiting" });
+        });
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.addEventListener("controllerchange", function () {
+            if (reloadOnChange) location.reload();
+          });
+        }
+
+        var secure = location.protocol === "http:" || location.protocol === "https:";
+        if (!secure) return;
+
+        var manifest = document.createElement("link");
+        manifest.rel = "manifest";
+        manifest.href = "manifest.webmanifest";
+        document.head.appendChild(manifest);
+
+        if (!("serviceWorker" in navigator)) return;
+        navigator.serviceWorker.register("sw.js").then(function (reg) {
+          function note(worker) {
+            if (worker && navigator.serviceWorker.controller) {
+              waiting = worker;
+              maybeShow();
+            }
+          }
+          note(reg.waiting);
+          reg.addEventListener("updatefound", function () {
+            var worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener("statechange", function () {
+              if (worker.state === "installed") note(reg.waiting || worker);
+            });
+          });
+        }).catch(function () { /* offline install or no worker file: the page still runs */ });
+      })();
+    </script>
     <script>
 /* Knuffle rules: the score sheet, what each box accepts, and how a sheet is totalled. */
 window.Knuffle = window.Knuffle || {};
@@ -1769,6 +1860,7 @@ window.Knuffle = window.Knuffle || {};
       var again = root.querySelector(key);
       if (again) again.focus({ preventScroll: true });
     }
+    if (window.KnufflePwa) window.KnufflePwa.onRender();
   }
 
   function renderTurn() {

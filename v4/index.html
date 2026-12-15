@@ -16,6 +16,10 @@
       })();
     </script>
     <meta name="description" content="Score keeper for Knuffle dice games." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Knuffle" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Knuffle</title>
 
     <!-- Inter is self-hosted from css/styles.css (v4/fonts/). The system font is the fallback. -->
@@ -28,9 +32,83 @@
     <div id="sheetRoot"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div id="update" class="update" hidden>
+      <span>A new version is ready.</span>
+      <button type="button" id="updateReload">Reload</button>
+    </div>
 
     <noscript>Knuffle needs JavaScript turned on to keep score.</noscript>
 
+    <script>
+      /* Installable copy when this page is served over http(s). file:// and the
+         single-file attachment do not register anything, so a missing sw.js is silent. */
+      (function () {
+        var waiting = null;
+        var reloadOnChange = false;
+        var watch = null;
+        var banner = document.getElementById("update");
+        var button = document.getElementById("updateReload");
+
+        function playing() {
+          try {
+            var store = window.Knuffle && window.Knuffle.store;
+            return !!(store && store.game && !store.isOver());
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function maybeShow() {
+          if (!waiting || !banner) return;
+          if (playing()) {
+            if (!watch) watch = setInterval(maybeShow, 2000);
+            return;
+          }
+          if (watch) { clearInterval(watch); watch = null; }
+          banner.hidden = false;
+        }
+
+        window.KnufflePwa = { onRender: maybeShow };
+
+        if (button) button.addEventListener("click", function () {
+          if (!waiting) return;
+          reloadOnChange = true;
+          waiting.postMessage({ type: "skip-waiting" });
+        });
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.addEventListener("controllerchange", function () {
+            if (reloadOnChange) location.reload();
+          });
+        }
+
+        var secure = location.protocol === "http:" || location.protocol === "https:";
+        if (!secure) return;
+
+        var manifest = document.createElement("link");
+        manifest.rel = "manifest";
+        manifest.href = "manifest.webmanifest";
+        document.head.appendChild(manifest);
+
+        if (!("serviceWorker" in navigator)) return;
+        navigator.serviceWorker.register("sw.js").then(function (reg) {
+          function note(worker) {
+            if (worker && navigator.serviceWorker.controller) {
+              waiting = worker;
+              maybeShow();
+            }
+          }
+          note(reg.waiting);
+          reg.addEventListener("updatefound", function () {
+            var worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener("statechange", function () {
+              if (worker.state === "installed") note(reg.waiting || worker);
+            });
+          });
+        }).catch(function () { /* offline install or no worker file: the page still runs */ });
+      })();
+    </script>
     <script src="js/rules.js"></script>
     <script src="js/store.js"></script>
     <script src="js/history.js"></script>

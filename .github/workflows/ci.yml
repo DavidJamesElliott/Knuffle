@@ -27,4 +27,4 @@ jobs:
       - name: Published page matches the build
         run: |
           python build.py
-          git diff --exit-code -- docs/index.html
+          git diff --exit-code -- docs

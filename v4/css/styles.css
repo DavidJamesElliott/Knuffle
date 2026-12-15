@@ -579,6 +579,19 @@ body.has-toast .app { padding-bottom: calc(104px + env(safe-area-inset-bottom));
 }
 .toast .icon { width: 16px; height: 16px; }
 
+.update {
+  position: fixed; z-index: 35; left: 50%; top: calc(12px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  max-width: calc(100% - 24px); padding: 8px 8px 8px 16px;
+  background: var(--card); color: var(--text); border-radius: 999px;
+  box-shadow: var(--shadow); font-size: 14px;
+}
+.update button {
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--primary); color: var(--on-primary); font-weight: 500;
+}
+
 /* ---------- confetti ---------- */
 
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
