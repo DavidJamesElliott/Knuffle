@@ -337,6 +337,10 @@ test.describe("Knuffle calculation logic", { concurrency: false }, () => {
     });
 
     assert.equal(K.history.highScore().total, 98);
+    assert.equal(K.history.highScore().name, "Owls");
+    assert.equal(K.history.displayName("owls"), "Owls");
+    assert.equal(K.history.displayName("OWLS"), "Owls");
+    assert.equal(K.history.displayName("Foxes"), "Foxes");
     assert.equal(K.history.bestBefore("OWLS"), 98);
     assert.equal(K.history.bestBefore("Nobody"), null);
     assert.deepEqual(plain(K.history.recentNames(8)), ["Owls", "Foxes"]);
@@ -345,6 +349,22 @@ test.describe("Knuffle calculation logic", { concurrency: false }, () => {
       () => K.history.importJson('{"x":1}'),
       (err) => err && err.name === "Error" && err.message === "Not a Knuffle backup"
     );
+  });
+
+  test("displayName uses the most recent spelling", () => {
+    const older = finishedGame("old-owls", [
+      { name: "Owls", color: "peach" }
+    ], [{ chance: 20 }], 1000);
+    const newer = finishedGame("new-owls", [
+      { name: "owls", color: "peach" }
+    ], [{ chance: 5 }], 2000);
+    K.history.upsert(older);
+    K.history.upsert(newer);
+    assert.equal(K.history.displayName("Owls"), "owls");
+    assert.equal(K.history.displayName("OWLS"), "owls");
+    assert.equal(K.history.highScore().total, 20);
+    assert.equal(K.history.highScore().name, "owls");
+    assert.deepEqual(plain(K.history.recentNames(8)), ["owls"]);
   });
 
   test("TC11 turn order at start and play again", () => {
