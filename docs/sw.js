@@ -1,5 +1,5 @@
 /* Knuffle app shell. build.py stamps CACHE when it writes docs/sw.js. */
-var CACHE = "knuffle-9548b5d58f2c";
+var CACHE = "knuffle-eab32f58201b";
 
 /* SHELL_START */
 var SHELL = [

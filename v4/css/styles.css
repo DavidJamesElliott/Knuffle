@@ -527,7 +527,8 @@ button.row:active { background: var(--soft); }
 .options.fixed .opt { min-height: 64px; flex-direction: row; gap: 10px; font-size: 18px; }
 
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sheet-actions .btn { min-height: 50px; }
+.sheet-actions.with-clear { grid-template-columns: 1fr 1fr 1fr; }
+.sheet-actions .btn { min-height: 48px; padding: 0 10px; }
 .sheet-text { color: var(--muted); margin-bottom: 20px; }
 
 /* ---------- toast ---------- */
