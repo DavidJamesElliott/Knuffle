@@ -211,12 +211,18 @@ window.Knuffle = window.Knuffle || {};
       '<div class="row is-static' + (ctx.sheet.bonus ? " bonus-earned" : "") + '"><span class="row-icon">' + ICONS.plus + '</span><span class="row-label">Bonus - Above the line</span><span class="row-value">' +
       (ctx.sheet.bonus ? "+" + ctx.sheet.bonus : "–") + "</span></div>";
     var who = esc(possessive(S.teamName(ctx.viewTeam)));
+    var hint = "";
+    if (!peeking) {
+      hint = ctx.refill
+        ? '<p class="hint">Pick a replacement box. Tap a filled box to correct or clear it.</p>'
+        : '<p class="hint">Tap a box to score it. Tap a filled box to correct or clear it.</p>';
+    }
 
     return (
       '<section class="sheet" aria-label="' + who + ' above the line section">' + upper + '<div class="divider"></div>' + bonusRow + "</section>" +
       '<section class="sheet" aria-label="' + who + ' lower section">' + lower + "</section>" +
       '<div class="total-row"><span>Total</span><strong>' + ctx.sheet.total + "</strong></div>" +
-      (peeking ? "" : '<p class="hint">Tap a box to score it. Tap a filled box to correct it.</p>')
+      hint
     );
   }
 
@@ -301,7 +307,7 @@ window.Knuffle = window.Knuffle || {};
       '<div class="actions">' +
       '<button type="button" class="btn btn-primary btn-block" data-action="play-again">Play again with these teams</button>' +
       '<button type="button" class="btn btn-secondary btn-block" data-action="new-teams">New teams</button>' +
-      '<button type="button" class="btn btn-ghost btn-block" data-action="undo">' + ICONS.undo + "Undo last score</button>" +
+      '<button type="button" class="btn btn-ghost btn-block" data-action="undo-last">' + ICONS.undo + "Undo last score</button>" +
       "</div>"
     );
   }
@@ -448,6 +454,16 @@ window.Knuffle = window.Knuffle || {};
     }).join("");
 
     var scratchOn = !!entry && entry.scratched;
+    var actions = entry
+      ? '<div class="sheet-actions with-clear">' +
+        '<button type="button" class="btn btn-secondary" data-action="clear-box">Clear</button>' +
+        '<button type="button" class="btn btn-danger" data-action="pick" data-scratch="1" aria-pressed="' + scratchOn + '">' + (scratchOn ? "Scratched" : "Scratch") + "</button>" +
+        '<button type="button" class="btn btn-secondary" data-action="close-sheet">Cancel</button>' +
+        "</div>"
+      : '<div class="sheet-actions">' +
+        '<button type="button" class="btn btn-danger" data-action="pick" data-scratch="1" aria-pressed="' + scratchOn + '">Scratch</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="close-sheet">Cancel</button>' +
+        "</div>";
     return (
       '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" data-color="' + t.color + '">' +
       '<div class="grip" aria-hidden="true"></div>' +
@@ -455,10 +471,8 @@ window.Knuffle = window.Knuffle || {};
       '<h2 id="sheetTitle">' + esc(title) + "</h2>" +
       '<p class="sheet-sub">' + esc(sub) + "</p>" +
       '<div class="options ' + optsCls + '">' + options + "</div>" +
-      '<div class="sheet-actions">' +
-      '<button type="button" class="btn btn-danger" data-action="pick" data-scratch="1" aria-pressed="' + scratchOn + '">' + (scratchOn ? "Scratched" : "Scratch") + "</button>" +
-      '<button type="button" class="btn btn-secondary" data-action="close-sheet">Cancel</button>' +
-      "</div></div>"
+      actions +
+      "</div>"
     );
   }
 

@@ -89,7 +89,8 @@
       sheet: R.scoreSheet(entries),
       totals: S.scores().map(function (s) { return s.total; }),
       round: holding ? Math.min(R.ROUNDS, Math.floor((game.log.length - 1) / n) + 1) : S.round(),
-      justScored: ui.justScored && ui.justScored.team === viewTeam ? ui.justScored.box : null
+      justScored: ui.justScored && ui.justScored.team === viewTeam ? ui.justScored.box : null,
+      refill: !!S.refill()
     };
     var hero = document.getElementById("hero");
     var main = document.getElementById("main");
@@ -287,13 +288,65 @@
     timers.hold = setTimeout(finishHold, HOLD_MS);
   }
 
+  function clearBox() {
+    var sheet = ui.sheet;
+    var result, box, name;
+    if (!sheet || sheet.type !== "pick" || !sheet.amend) return;
+    closeSheet();
+    if (S.refill()) {
+      showToast("Pick a replacement box first", false);
+      return;
+    }
+    result = S.clear(sheet.team, sheet.box);
+    if (!result) return;
+    resetView();
+    hideToast();
+    box = R.BOX_BY_ID[result.entry.box];
+    name = S.teamName(result.entry.team);
+    if (result.kind === "last") {
+      render();
+      showToast("Removed: " + describe(result.entry.team, box, result.entry.points, result.entry.scratched), S.game.log.length > 0);
+    } else {
+      ui.viewTeam = null;
+      render();
+      showToast(name + " can pick a replacement for " + box.label.toLowerCase(), false);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function undo() {
-    var removed = S.undo();
+    var removed, box;
+    if (S.canUndoReplacement()) {
+      removed = S.undoReplacement();
+      resetView();
+      hideToast();
+      render();
+      if (removed) {
+        box = R.BOX_BY_ID[removed.box];
+        showToast(S.teamName(removed.team) + " can pick a replacement box", false);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+    removed = S.undo();
     resetView();
     hideToast();
     render();
     if (removed) {
-      var box = R.BOX_BY_ID[removed.box];
+      box = R.BOX_BY_ID[removed.box];
+      showToast("Removed: " + describe(removed.team, box, removed.points, removed.scratched), S.game.log.length > 0);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function undoLast() {
+    var removed, box;
+    removed = S.undo();
+    resetView();
+    hideToast();
+    render();
+    if (removed) {
+      box = R.BOX_BY_ID[removed.box];
       showToast("Removed: " + describe(removed.team, box, removed.points, removed.scratched), S.game.log.length > 0);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -547,6 +600,7 @@
       if (el.hasAttribute("data-scratch")) pick(0, true);
       else pick(Number(el.getAttribute("data-points")), false);
     },
+    "clear-box": clearBox,
     "close-sheet": closeSheet,
     confirm: function () {
       var sheet = ui.sheet;
@@ -554,6 +608,7 @@
       if (sheet && sheet.onConfirm) sheet.onConfirm();
     },
     undo: undo,
+    "undo-last": undoLast,
     "play-again": function () {
       // The next team round the table starts the new game.
       var teams = S.game.teams.map(function (t) { return { name: t.name, color: t.color }; });

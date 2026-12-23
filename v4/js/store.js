@@ -2,6 +2,8 @@
  * Game state. A game is its teams plus an ordered log of scores; everything
  * else (whose turn, round, totals, game over) is worked out from the log.
  * Because every turn fills exactly one box, turn order is log.length % teams.
+ * Clearing an earlier box leaves a refill hole: that team picks a replacement,
+ * then the log is sequential again and play returns to the interrupted turn.
  */
 window.Knuffle = window.Knuffle || {};
 
@@ -11,6 +13,7 @@ window.Knuffle = window.Knuffle || {};
   var R = K.rules;
   var STORAGE_KEY = "knuffle.v4.game";
   var game = null;
+  var lastReplacement = null; // in-memory: toast Undo after a refill, not saved
 
   function newId() {
     return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
@@ -35,7 +38,63 @@ window.Knuffle = window.Knuffle || {};
   }
 
   function isOverOf(g) {
-    return g.log.length >= g.teams.length * R.ROUNDS;
+    return !g.refill && g.log.length >= g.teams.length * R.ROUNDS;
+  }
+
+  function sequentialLog(log, teamCount) {
+    var seen = {};
+    var i, e, box, key;
+    for (i = 0; i < log.length; i++) {
+      e = log[i];
+      if (!e) return false;
+      box = R.BOX_BY_ID[e.box];
+      key = (i % teamCount) + ":" + e.box;
+      if (e.team !== i % teamCount || !box || seen[key]) return false;
+      if (!R.isValidEntry(box, e.points, !!e.scratched)) return false;
+      seen[key] = true;
+    }
+    return log.length <= teamCount * R.ROUNDS;
+  }
+
+  function copyEntry(e) {
+    return { team: e.team, box: e.box, points: e.points, scratched: !!e.scratched };
+  }
+
+  /** Validate a mid-refill hole. Returns the cleaned refill, or false if it is not usable. */
+  function readRefill(raw, teams, log) {
+    var r, team, index, box, trial, i, e, key, seen;
+    if (!raw) return null;
+    r = raw;
+    team = r.team;
+    index = r.index;
+    if (typeof team !== "number" || team !== Math.floor(team) || team < 0 || team >= teams.length) return false;
+    if (typeof index !== "number" || index !== Math.floor(index) || index < 0 || index >= log.length) return false;
+    if (index % teams.length !== team) return false;
+    box = R.BOX_BY_ID[r.box];
+    if (!box || !R.isValidEntry(box, r.points, !!r.scratched)) return false;
+
+    seen = {};
+    for (i = 0; i < log.length; i++) {
+      e = log[i];
+      if (!e) return false;
+      box = R.BOX_BY_ID[e.box];
+      key = e.team + ":" + e.box;
+      if (typeof e.team !== "number" || e.team < 0 || e.team >= teams.length || !box || seen[key]) return false;
+      if (!R.isValidEntry(box, e.points, !!e.scratched)) return false;
+      seen[key] = true;
+    }
+    if (seen[team + ":" + r.box]) return false;
+
+    trial = log.map(copyEntry);
+    trial.splice(index, 0, { team: team, box: r.box, points: r.points, scratched: !!r.scratched });
+    if (!sequentialLog(trial, teams.length)) return false;
+    return {
+      team: team,
+      index: index,
+      box: r.box,
+      points: r.points,
+      scratched: !!r.scratched
+    };
   }
 
   /** Teams ranked by total; ties share a place and keep team order. */
@@ -64,18 +123,20 @@ window.Knuffle = window.Knuffle || {};
       };
     });
 
-    var seen = {};
     var log = [];
-    for (var i = 0; i < raw.log.length; i++) {
-      var e = raw.log[i];
+    var refill = null;
+    var i, e;
+    for (i = 0; i < raw.log.length; i++) {
+      e = raw.log[i];
       if (!e) return null;
-      var expectedTeam = i % teams.length;
-      var box = R.BOX_BY_ID[e.box];
-      var key = expectedTeam + ":" + e.box;
-      if (e.team !== expectedTeam || !box || seen[key]) return null;
-      if (!R.isValidEntry(box, e.points, !!e.scratched)) return null;
-      seen[key] = true;
       log.push({ team: e.team, box: e.box, points: e.points, scratched: !!e.scratched });
+    }
+
+    if (raw.refill) {
+      refill = readRefill(raw.refill, teams, log);
+      if (!refill) return null;
+    } else if (!sequentialLog(log, teams.length)) {
+      return null;
     }
     if (log.length > teams.length * R.ROUNDS) return null;
 
@@ -86,7 +147,8 @@ window.Knuffle = window.Knuffle || {};
       log: log,
       startedAt: Number(raw.startedAt) || Date.now()
     };
-    if (Number(raw.finishedAt)) out.finishedAt = Number(raw.finishedAt);
+    if (refill) out.refill = refill;
+    if (!refill && Number(raw.finishedAt)) out.finishedAt = Number(raw.finishedAt);
     return out;
   }
 
@@ -100,6 +162,7 @@ window.Knuffle = window.Knuffle || {};
   }
 
   function load() {
+    lastReplacement = null;
     try {
       game = sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY)));
     } catch (e) {
@@ -124,13 +187,21 @@ window.Knuffle = window.Knuffle || {};
 
   function entriesFor(team) { return entriesOf(game, team); }
   function teamName(team) { return teamNameOf(game, team); }
-  function currentTeam() { return game.log.length % game.teams.length; }
-  function round() { return Math.min(R.ROUNDS, Math.floor(game.log.length / game.teams.length) + 1); }
+  function currentTeam() {
+    if (game.refill) return game.refill.team;
+    return game.log.length % game.teams.length;
+  }
+  function round() {
+    return Math.min(R.ROUNDS, Math.floor(game.log.length / game.teams.length) + 1);
+  }
+  function refill() { return game && game.refill ? game.refill : null; }
+  function canUndoReplacement() { return !!lastReplacement; }
   function isOver() { return isOverOf(game); }
   function scores() { return scoresOf(game); }
   function standings() { return standingsOf(game); }
 
   function newGame(teams) {
+    lastReplacement = null;
     game = {
       version: 4,
       id: newId(),
@@ -155,7 +226,14 @@ window.Knuffle = window.Knuffle || {};
     if (entriesFor(team)[boxId]) return null;
     if (!R.isValidEntry(box, points, scratched)) return null;
     var entry = { team: team, box: boxId, points: points, scratched: !!scratched };
-    game.log.push(entry);
+    if (game.refill) {
+      game.log.splice(game.refill.index, 0, entry);
+      lastReplacement = { index: game.refill.index, cleared: copyEntry(game.refill) };
+      delete game.refill;
+    } else {
+      lastReplacement = null;
+      game.log.push(entry);
+    }
     syncHistory();
     save();
     return entry;
@@ -178,15 +256,86 @@ window.Knuffle = window.Knuffle || {};
     return false;
   }
 
+  function findEntryIndex(team, boxId) {
+    var i;
+    for (i = 0; i < game.log.length; i++) {
+      if (game.log[i].team === team && game.log[i].box === boxId) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * Remove a filled box. Last log entry is a normal undo. An earlier box opens a
+   * refill so that team can pick a replacement without moving anyone else's scores.
+   * Returns { kind: "last"|"earlier", entry } or null.
+   */
+  function clear(team, boxId) {
+    var idx, removed;
+    if (!game) return null;
+    if (game.refill) return null;
+    idx = findEntryIndex(team, boxId);
+    if (idx < 0) return null;
+    lastReplacement = null;
+    if (idx === game.log.length - 1) {
+      removed = undo();
+      return removed ? { kind: "last", entry: removed } : null;
+    }
+    removed = game.log.splice(idx, 1)[0];
+    game.refill = {
+      team: team,
+      index: idx,
+      box: removed.box,
+      points: removed.points,
+      scratched: !!removed.scratched
+    };
+    syncHistory();
+    save();
+    return { kind: "earlier", entry: copyEntry(removed) };
+  }
+
   function undo() {
-    if (!game || !game.log.length) return null;
+    if (!game) return null;
+    lastReplacement = null;
+    if (game.refill) {
+      game.log.splice(game.refill.index, 0, {
+        team: game.refill.team,
+        box: game.refill.box,
+        points: game.refill.points,
+        scratched: !!game.refill.scratched
+      });
+      delete game.refill;
+      syncHistory();
+      save();
+      return null;
+    }
+    if (!game.log.length) return null;
     var removed = game.log.pop();
     syncHistory();
     save();
     return removed;
   }
 
+  /** Put back the replacement just captured, and reopen the refill hole. */
+  function undoReplacement() {
+    var removed, cleared;
+    if (!game || !lastReplacement) return null;
+    cleared = lastReplacement.cleared;
+    removed = game.log.splice(lastReplacement.index, 1)[0];
+    game.refill = {
+      team: cleared.team,
+      index: lastReplacement.index,
+      box: cleared.box,
+      points: cleared.points,
+      scratched: !!cleared.scratched
+    };
+    lastReplacement = null;
+    syncHistory();
+    save();
+    return removed;
+  }
+
   function endGame() {
+    lastReplacement = null;
     game = null;
     save();
   }
@@ -205,12 +354,16 @@ window.Knuffle = window.Knuffle || {};
     currentTeam: currentTeam,
     round: round,
     isOver: isOver,
+    refill: refill,
+    canUndoReplacement: canUndoReplacement,
     scores: scores,
     standings: standings,
     newGame: newGame,
     score: score,
     amend: amend,
+    clear: clear,
     undo: undo,
+    undoReplacement: undoReplacement,
     endGame: endGame
   };
 })(window.Knuffle);
